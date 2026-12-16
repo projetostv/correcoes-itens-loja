@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Correções de Itens da Loja</title>
+<style>
+  :root{
+    --bg:#f3f5f9; --card:#ffffff; --ink:#17233b; --muted:#66738c;
+    --line:#dde4ef; --blue:#1457d9; --blue-dark:#0d3f9e; --blue-soft:#e8f0fe;
+    --green:#0e7c4a; --green-soft:#e6f5ee; --amber:#9a6200; --amber-soft:#fff3d6;
+    --red:#b3261e; --red-soft:#fdecea; --radius:16px;
+    --shadow:0 10px 30px rgba(23,35,59,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  button{font:inherit;cursor:pointer}
+  input{font:inherit}
+  .hidden{display:none!important}
+
+  /* ---------- topo ---------- */
+  header{background:linear-gradient(120deg,#0d2f66,#1457d9);color:#fff;padding:18px 20px}
+  .header-in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);
+        display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+  header h1{font-size:20px;margin:0;line-height:1.2}
+  header p{margin:2px 0 0;font-size:13px;opacity:.85}
+  .header-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .user-chip{font-size:13px;background:rgba(255,255,255,.16);padding:7px 12px;border-radius:999px}
+  .btn-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);
+             padding:7px 14px;border-radius:999px;font-size:13px}
+  .btn-ghost:hover{background:rgba(255,255,255,.14)}
+
+  main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+
+  /* ---------- cartões / formulários ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:22px}
+  .login-wrap{max-width:440px;margin:36px auto 0}
+  .login-wrap h2{margin:0 0 6px;font-size:22px}
+  .login-wrap .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  .field{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fbfcfe}
+  .field:focus{outline:2px solid var(--blue);outline-offset:1px;background:#fff}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .btn-primary{background:var(--blue);color:#fff;border:0;border-radius:12px;
+               padding:13px 20px;font-weight:700;width:100%;margin-top:18px}
+  .btn-primary:hover{background:var(--blue-dark)}
+  .btn-primary:disabled{opacity:.55;cursor:wait}
+  .msg{border-radius:12px;padding:12px 14px;font-size:14px;margin-top:16px;line-height:1.5}
+  .msg-erro{background:var(--red-soft);color:var(--red)}
+  .msg-ok{background:var(--green-soft);color:var(--green)}
+  .msg-aviso{background:var(--amber-soft);color:var(--amber)}
+
+  /* ---------- abas principais ---------- */
+  .abas-principais{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .aba-principal{flex:1;min-width:200px;border:1px solid var(--line);background:#fff;color:var(--ink);
+                 border-radius:14px;padding:15px;font-size:16px;font-weight:800;box-shadow:0 4px 14px rgba(23,35,59,.06)}
+  .aba-principal.ativa{background:var(--blue);border-color:var(--blue);color:#fff}
+  .paginacao{display:flex;gap:10px;align-items:center;justify-content:center;margin:18px 0 4px;flex-wrap:wrap}
+  .paginacao .info{font-size:14px;color:var(--muted)}
+  .btn-pagina{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 18px;font-weight:700}
+  .btn-pagina:hover:not(:disabled){border-color:var(--blue);color:var(--blue-dark)}
+  .btn-pagina:disabled{opacity:.45;cursor:default}
+  .grupo-cabecalho{margin:20px 2px 12px}
+  .grupo-cabecalho h2{margin:0;font-size:19px}
+  .grupo-cabecalho p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .autocomplete-wrap{position:relative;flex:1;min-width:0}
+  .autocomplete-wrap .busca-input,.autocomplete-wrap .field{width:100%}
+  .sugestoes{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#fff;
+             border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+             max-height:340px;overflow:auto;padding:6px}
+  .sugestao{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;
+            border:0;border-radius:10px;padding:10px 12px;font-size:14px}
+  .sugestao:hover,.sugestao.ativa{background:var(--blue-soft)}
+  .sugestao .numero{font-weight:900;color:var(--blue-dark);background:var(--blue-soft);
+                    border-radius:8px;padding:3px 8px;white-space:nowrap}
+  .sugestao .nome{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sugestao .qtd{color:var(--muted);font-size:12px;white-space:nowrap}
+
+  /* ---------- busca ---------- */
+  .busca-card{padding:20px 22px}
+  .busca-titulo{font-size:17px;font-weight:800;margin:0 0 4px}
+  .busca-sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .tab{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;
+       padding:8px 15px;font-size:14px;font-weight:600}
+  .tab.ativa{background:var(--blue);border-color:var(--blue);color:#fff}
+  .busca-linha{display:flex;gap:10px}
+  .busca-input{flex:1;font-size:19px;padding:15px 16px;border:2px solid var(--line);
+               border-radius:14px;background:#fbfcfe;min-width:0}
+  .busca-input:focus{outline:none;border-color:var(--blue);background:#fff}
+  .btn-buscar{background:var(--blue);color:#fff;border:0;border-radius:14px;
+              padding:0 26px;font-size:16px;font-weight:800}
+  .btn-buscar:hover{background:var(--blue-dark)}
+  .btn-buscar:disabled{opacity:.55;cursor:wait}
+  .busca-opcoes{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+  .busca-opcoes label{display:inline-flex;gap:7px;align-items:center;margin:0;font-weight:500;cursor:pointer}
+  .filtros{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+  .filtros-titulo{font-size:13px;font-weight:800;margin:0 0 10px}
+  .filtros-titulo span{color:var(--muted);font-weight:500}
+  .filtros-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end}
+  .filtros-grid label{margin:0 0 5px}
+  .filtros-grid .field{padding:11px 12px}
+  select.field{background:#fbfcfe}
+  .btn-limpar{background:#fff;border:1px solid var(--line);border-radius:12px;
+              padding:11px 16px;font-weight:700;color:var(--ink);white-space:nowrap}
+  .btn-limpar:hover{border-color:var(--blue);color:var(--blue-dark)}
+  @media (max-width:820px){.filtros-grid{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.filtros-grid{grid-template-columns:1fr}}
+
+  /* ---------- resultados ---------- */
+  .resumo{margin:20px 2px 12px;font-size:14px;color:var(--muted)}
+  .resumo strong{color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .item-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+             padding:16px;text-align:left;width:100%;box-shadow:0 4px 14px rgba(23,35,59,.06)}
+  .item-card:hover{border-color:var(--blue)}
+  .item-card.selecionado{border:2px solid var(--blue);padding:15px}
+  .grupo{display:inline-block;background:var(--blue-soft);color:var(--blue-dark);
+         font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;margin-bottom:9px;
+         max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item-desc{font-weight:800;font-size:15px;line-height:1.35;margin:0 0 10px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0;font-weight:600;word-break:break-all}
+  .vazio{color:var(--muted);font-weight:400}
+  .achou-por{margin-top:11px;font-size:12px;color:var(--green);font-weight:700}
+
+  /* ---------- detalhe ---------- */
+  .detalhe{margin-top:18px}
+  .detalhe h2{margin:0 0 4px;font-size:19px;line-height:1.3}
+  .detalhe .codigo-grande{font-size:14px;color:var(--muted);margin:0 0 16px}
+  .detalhe .codigo-grande strong{color:var(--ink);font-size:16px}
+  .campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .campo{background:#f7f9fd;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .campo .rotulo{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .campo .valor{font-size:15px;font-weight:700;margin-top:3px;word-break:break-all}
+  .campo label.rotulo{display:block;margin:0 0 6px}
+  .edit-campo{padding:10px 12px;font-weight:600}
+  .edit-campo.alterado{border-color:#e0a800;background:var(--amber-soft)}
+  .correcao{margin-top:20px;border-top:1px dashed var(--line);padding-top:18px}
+  .correcao h3{margin:0 0 6px;font-size:16px}
+  .correcao p{color:var(--muted);font-size:13px;margin:0 0 12px;line-height:1.55}
+  .correcao-linha{display:flex;gap:10px;flex-wrap:wrap}
+  .correcao-linha .field{flex:1;min-width:220px;font-size:16px}
+  .btn-salvar{background:var(--green);color:#fff;border:0;border-radius:12px;
+              padding:12px 22px;font-weight:800}
+  .btn-salvar:hover{filter:brightness(.94)}
+  .btn-salvar:disabled{opacity:.55;cursor:wait}
+  .btn-copiar{background:#fff;border:1px solid var(--line);border-radius:12px;
+              padding:12px 16px;font-weight:700;color:var(--ink)}
+  .btn-copiar:hover{border-color:var(--blue);color:var(--blue-dark)}
+
+  /* ---------- histórico ---------- */
+  .historico{margin-top:18px}
+  .historico h3{margin:0 0 12px;font-size:16px}
+  .hist-linha{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;
+              padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  .hist-linha:first-of-type{border-top:0}
+  .hist-data{color:var(--muted);font-size:12px;white-space:nowrap}
+  .seta{color:var(--muted)}
+  .valor-novo{font-weight:800;color:var(--green)}
+
+  .tabela-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+               box-shadow:0 4px 14px rgba(23,35,59,.06);overflow:auto;max-height:72vh}
+  table.itens-grupo{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+  table.itens-grupo th{position:sticky;top:0;background:#eef3fb;color:var(--blue-dark);
+                       text-align:left;padding:9px 10px;font-size:11px;letter-spacing:.04em;
+                       text-transform:uppercase;white-space:nowrap;z-index:1}
+  table.itens-grupo td{padding:7px 10px;border-top:1px solid var(--line);
+                        white-space:nowrap;vertical-align:top}
+  table.itens-grupo td.desc{white-space:normal;min-width:260px;font-weight:600;line-height:1.3}
+  table.itens-grupo td.codigo{font-weight:800;color:var(--blue-dark)}
+  tr.item-linha{cursor:pointer}
+  tr.item-linha:nth-child(even){background:#f8fafd}
+  tr.item-linha:hover{background:var(--blue-soft)}
+  tr.item-linha.selecionado{background:#dbe8fd;box-shadow:inset 3px 0 0 var(--blue)}
+
+  .estado{text-align:center;color:var(--muted);padding:44px 20px;font-size:15px;line-height:1.6}
+  .estado .icone{font-size:36px;display:block;margin-bottom:10px}
+  footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px;line-height:1.6}
+
+  @media (max-width:560px){
+    header h1{font-size:17px}
+    .busca-linha{flex-direction:column}
+    .btn-buscar{padding:14px}
+    .grid{grid-template-columns:1fr}
+    main{padding:14px 10px 50px}
+    .card{padding:17px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-in">
+    <div class="logo">🔎</div>
+    <div>
+      <h1>Correções de Itens da Loja</h1>
+      <p>Busca por código NFe, código de barras, RND ou N.Fábrica</p>
+    </div>
+    <div class="header-actions hidden" id="headerActions">
+      <span class="user-chip" id="userChip"></span>
+      <button class="btn-ghost" id="btnSair" type="button">Sair</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ======== LOGIN ======== -->
+  <section id="telaLogin" class="login-wrap">
+    <div class="card">
+      <h2>Entrar</h2>
+      <p class="sub">Use o usuário criado no Supabase. Os dados dos itens só aparecem depois do login.</p>
+
+      <div id="configBox">
+        <label for="inpChave">Chave pública do Supabase (publishable / anon)</label>
+        <input class="field" id="inpChave" type="password" autocomplete="off"
+               placeholder="Cole a chave pública do projeto">
+        <p class="hint">
+          Fica salva só neste navegador. É a chave <strong>publishable</strong> (ou <strong>anon public</strong>),
+          em <strong>Project Settings → API Keys</strong>. Nunca cole a chave <strong>secret / service_role</strong>.
+        </p>
+      </div>
+
+      <label for="inpEmail">E-mail</label>
+      <input class="field" id="inpEmail" type="email" autocomplete="username" placeholder="seu@email.com">
+
+      <label for="inpSenha">Senha</label>
+      <input class="field" id="inpSenha" type="password" autocomplete="current-password" placeholder="Sua senha">
+
+      <label style="display:flex;gap:9px;align-items:center;font-weight:600;cursor:pointer;margin-top:16px">
+        <input type="checkbox" id="chkSalvarLogin" checked style="width:18px;height:18px">
+        Salvar login neste dispositivo
+      </label>
+      <p class="hint">Marcado: você continua logado ao fechar e abrir de novo neste aparelho.
+      Desmarcado: o login vale só enquanto esta aba estiver aberta.</p>
+
+      <button class="btn-primary" id="btnEntrar" type="button">Entrar</button>
+      <div id="loginMsg"></div>
+    </div>
+  </section>
+
+  <!-- ======== APP ======== -->
+  <section id="telaApp" class="hidden">
+    <nav class="abas-principais">
+      <button class="aba-principal ativa" type="button" data-aba="busca">🔎 Buscar item</button>
+      <button class="aba-principal" type="button" data-aba="grupo">🗂️ Itens do grupo</button>
+    </nav>
+
+    <div id="abaBusca">
+    <div class="card busca-card">
+      <p class="busca-titulo">Procurar item da nota</p>
+      <p class="busca-sub">Cole ou digite o número como ele vem na nota — pode ter pontos, traços e zeros na frente.</p>
+
+      <div class="tabs" id="tabs" role="tablist">
+        <button class="tab ativa" type="button" data-tipo="auto">Automático</button>
+        <button class="tab" type="button" data-tipo="codigo_nfe">Código NFe</button>
+        <button class="tab" type="button" data-tipo="codigo_barras">Código de barras</button>
+        <button class="tab" type="button" data-tipo="rnd">RND</button>
+        <button class="tab" type="button" data-tipo="n_fabrica">N.Fábrica</button>
+        <button class="tab" type="button" data-tipo="codigo">Código do item</button>
+        <button class="tab" type="button" data-tipo="descricao">Descrição</button>
+      </div>
+
+      <div class="busca-linha">
+        <input class="busca-input" id="inpBusca" type="text" inputmode="search"
+               placeholder="Ex.: código da NFe, código de barras, RND..." autocomplete="off">
+        <button class="btn-buscar" id="btnBuscar" type="button">Buscar</button>
+      </div>
+
+      <div class="busca-opcoes">
+        <label><input type="checkbox" id="chkParcial"> Se não achar exato, buscar por parte do número</label>
+      </div>
+
+      <div class="filtros">
+        <p class="filtros-titulo">Filtros combinados <span>— junte com o código para afunilar, ex.: código + grupo da nota</span></p>
+        <div class="filtros-grid">
+          <div>
+            <label for="fltGrupo">Grupo / categoria</label>
+            <div class="autocomplete-wrap">
+              <input class="field" id="fltGrupo" type="text" autocomplete="off"
+                     placeholder="Ex.: 001 ou parte do nome do grupo">
+            </div>
+          </div>
+          <div>
+            <label for="fltLinha">Linha</label>
+            <div class="autocomplete-wrap">
+              <input class="field" id="fltLinha" type="text" autocomplete="off"
+                     placeholder="Digite parte do nome da linha">
+            </div>
+          </div>
+          <div>
+            <label for="fltSegmento">Segmento</label>
+            <div class="autocomplete-wrap">
+              <input class="field" id="fltSegmento" type="text" autocomplete="off"
+                     placeholder="Digite parte do nome do segmento">
+            </div>
+          </div>
+          <div>
+            <label for="fltLoja">Loja</label>
+            <select class="field" id="fltLoja">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <button class="btn-limpar" id="btnLimparFiltros" type="button">Limpar filtros</button>
+        </div>
+      </div>
+      <div id="buscaMsg"></div>
+    </div>
+
+    <div id="areaResultados"></div>
+    </div>
+
+    <div id="abaGrupo" class="hidden">
+      <div class="card busca-card">
+        <p class="busca-titulo">Todos os itens de um grupo</p>
+        <p class="busca-sub">Digite o número do grupo como vem na nota — pode ser com ou sem zeros na frente.
+           Também aceita parte do nome do grupo.</p>
+        <div class="busca-linha">
+          <div class="autocomplete-wrap">
+            <input class="busca-input" id="inpGrupo" type="text" inputmode="search"
+                   placeholder="Ex.: 001, 16, 600 ou nome do grupo..." autocomplete="off">
+          </div>
+          <button class="btn-buscar" id="btnListarGrupo" type="button">Listar itens</button>
+        </div>
+        <div class="filtros">
+          <p class="filtros-titulo">Filtrar dentro do grupo <span>— opcional, por descrição ou qualquer código</span></p>
+          <input class="field" id="inpFiltroGrupo" type="text" autocomplete="off"
+                 placeholder="Ex.: parte da descrição, RND, N.Fábrica, código NFe...">
+        </div>
+        <div id="grupoMsg"></div>
+      </div>
+      <div id="areaGrupo"></div>
+    </div>
+
+    <div id="areaDetalhe"></div>
+
+    <div class="card historico">
+      <h3>Correções recentes</h3>
+      <div id="areaHistorico"><p class="hint">Carregando...</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Base com 155.968 itens importados da planilha. A busca ignora pontos, traços, espaços e zeros à esquerda.
+  Quando um número aparece em mais de um item, todos são mostrados — confira o grupo/categoria da nota antes de corrigir. Qualquer campo do item pode ser alterado ao abri-lo.
+</footer>
+
+<script>
+"use strict";
+
+/* ================= configuração ================= */
+const SUPABASE_URL = "https://rqpqghpyhfcsvzwyqkhz.supabase.co";
+/* Chave pública (publishable/anon) embutida: pode ficar no código, pois quem
+   protege os dados é o login + RLS. Nunca colocar a chave secret/service_role. */
+const CHAVE_PUBLICA_EMBUTIDA = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJxcHFnaHB5aGZjc3Z6d3lxa2h6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjA5NTEsImV4cCI6MjExMjk5Njk1MX0.8w592YrgtMBYkZgqR4kCRcovV59K_6JMFbBQKTqiuhc";
+const LS_CHAVE = "correcoes_itens_chave_publica";
+const LS_SESSAO = "correcoes_itens_sessao";
+const LS_EMAIL = "correcoes_itens_email";
+
+const CAMPOS_BUSCA = {
+  codigo_nfe:    { norm: "codigo_nfe_norm",    rotulo: "Código NFe" },
+  codigo_barras: { norm: "codigo_barras_norm", rotulo: "Código de barras" },
+  rnd:           { norm: "rnd_norm",           rotulo: "RND" },
+  n_fabrica:     { norm: "n_fabrica_norm",     rotulo: "N.Fábrica" },
+  codigo:        { norm: "codigo_norm",        rotulo: "Código do item" }
+};
+const ORDEM_AUTO = ["codigo_nfe", "codigo_barras", "rnd", "n_fabrica", "codigo"];
+
+let sessao = null;          // { access_token, refresh_token, user }
+let tipoBusca = "auto";
+let resultados = [];
+let itemSelecionado = null;
+
+/* ================= utilidades ================= */
+const $ = (id) => document.getElementById(id);
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function normalizar(valor) {
+  const limpo = String(valor ?? "")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (!limpo) return "";
+  const semZeros = limpo.replace(/^0+/, "");
+  return semZeros || "0";
+}
+
+function chavePublica() {
+  return (CHAVE_PUBLICA_EMBUTIDA || $("inpChave").value || localStorage.getItem(LS_CHAVE) || "").trim();
+}
+
+function guardarSessao() {
+  const salvar = $("chkSalvarLogin")?.checked;
+  const destino = salvar ? localStorage : sessionStorage;
+  const outro = salvar ? sessionStorage : localStorage;
+  destino.setItem(LS_SESSAO, JSON.stringify(sessao));
+  outro.removeItem(LS_SESSAO);
+  if (salvar && sessao?.user?.email) localStorage.setItem(LS_EMAIL, sessao.user.email);
+  if (!salvar) localStorage.removeItem(LS_EMAIL);
+}
+
+function mostrarMsg(el, texto, tipo) {
+  el.innerHTML = texto ? `<div class="msg msg-${tipo}">${esc(texto)}</div>` : "";
+}
+
+function valorOuVazio(v) {
+  return v && String(v).trim() ? esc(v) : '<span class="vazio">—</span>';
+}
+
+async function api(caminho, opcoes = {}) {
+  const headers = {
+    "apikey": chavePublica(),
+    "Content-Type": "application/json",
+    ...(opcoes.headers || {})
+  };
+  if (sessao?.access_token) headers["Authorization"] = "Bearer " + sessao.access_token;
+  const resp = await fetch(SUPABASE_URL + caminho, { ...opcoes, headers });
+  const texto = await resp.text();
+  let dados = null;
+  try { dados = texto ? JSON.parse(texto) : null; } catch { dados = texto; }
+  if (!resp.ok) {
+    const detalhe = dados?.msg || dados?.message || dados?.error_description || dados?.hint || texto;
+    const erro = new Error(detalhe || ("Erro " + resp.status));
+    erro.status = resp.status;
+    throw erro;
+  }
+  return dados;
+}
+
+async function apiComTotal(caminho) {
+  const headers = { "apikey": chavePublica(), "Prefer": "count=exact" };
+  if (sessao?.access_token) headers["Authorization"] = "Bearer " + sessao.access_token;
+  const resp = await fetch(SUPABASE_URL + caminho, { headers });
+  const texto = await resp.text();
+  let dados = null;
+  try { dados = texto ? JSON.parse(texto) : null; } catch { dados = texto; }
+  if (!resp.ok) {
+    const erro = new Error(dados?.message || dados?.hint || ("Erro " + resp.status));
+    erro.status = resp.status;
+    throw erro;
+  }
+  const faixa = resp.headers.get("content-range") || "";
+  const total = faixa.includes("/") ? Number(faixa.split("/")[1]) : (dados?.length || 0);
+  return { dados: dados || [], total };
+}
+
+/* ================= login ================= */
+async function entrar() {
+  const email = $("inpEmail").value.trim();
+  const senha = $("inpSenha").value;
+  const chave = chavePublica();
+  if (!chave) return mostrarMsg($("loginMsg"), "Cole a chave pública do Supabase para continuar.", "erro");
+  if (!email || !senha) return mostrarMsg($("loginMsg"), "Preencha e-mail e senha.", "erro");
+
+  $("btnEntrar").disabled = true;
+  mostrarMsg($("loginMsg"), "", "ok");
+  try {
+    const dados = await api("/auth/v1/token?grant_type=password", {
+      method: "POST",
+      body: JSON.stringify({ email, password: senha })
+    });
+    sessao = dados;
+    if (!CHAVE_PUBLICA_EMBUTIDA) localStorage.setItem(LS_CHAVE, chave);
+    guardarSessao();
+    abrirApp();
+  } catch (e) {
+    mostrarMsg($("loginMsg"),
+      e.status === 400 ? "E-mail ou senha não conferem. Confira e tente de novo."
+                       : "Não consegui entrar: " + e.message, "erro");
+  } finally {
+    $("btnEntrar").disabled = false;
+  }
+}
+
+function sair() {
+  sessao = null;
+  localStorage.removeItem(LS_SESSAO);
+  sessionStorage.removeItem(LS_SESSAO);
+  $("telaApp").classList.add("hidden");
+  $("headerActions").classList.add("hidden");
+  $("telaLogin").classList.remove("hidden");
+  $("inpSenha").value = "";
+}
+
+function abrirApp() {
+  $("telaLogin").classList.add("hidden");
+  $("telaApp").classList.remove("hidden");
+  $("headerActions").classList.remove("hidden");
+  $("userChip").textContent = sessao?.user?.email || "logado";
+  $("areaResultados").innerHTML =
+    '<div class="estado"><span class="icone">🧾</span>Digite o código da nota para encontrar o item.</div>';
+  carregarHistorico();
+  $("inpBusca").focus();
+}
+
+async function restaurarSessao() {
+  if (CHAVE_PUBLICA_EMBUTIDA) {
+    $("configBox").classList.add("hidden");
+  } else {
+    const chaveSalva = localStorage.getItem(LS_CHAVE);
+    if (chaveSalva) {
+      $("inpChave").value = chaveSalva;
+      $("configBox").classList.add("hidden");
+    }
+  }
+  const emailSalvo = localStorage.getItem(LS_EMAIL);
+  if (emailSalvo) $("inpEmail").value = emailSalvo;
+  try {
+    const salva = JSON.parse(
+      localStorage.getItem(LS_SESSAO) || sessionStorage.getItem(LS_SESSAO) || "null");
+    if (!salva?.access_token) return;
+    sessao = salva;
+    try {
+      await api("/auth/v1/user");
+    } catch {
+      // token vencido: renova automaticamente com o refresh token
+      if (!salva.refresh_token) throw new Error("sessão vencida");
+      const renovada = await api("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: salva.refresh_token })
+      });
+      sessao = renovada;
+      const destino = localStorage.getItem(LS_SESSAO) ? localStorage : sessionStorage;
+      destino.setItem(LS_SESSAO, JSON.stringify(renovada));
+    }
+    abrirApp();
+  } catch {
+    sessao = null;
+    localStorage.removeItem(LS_SESSAO);
+    sessionStorage.removeItem(LS_SESSAO);
+  }
+}
+
+/* ================= busca ================= */
+function montarFiltro(tipos, termoNorm, parcial) {
+  const op = parcial ? "ilike" : "eq";
+  const valor = parcial ? `*${termoNorm}*` : termoNorm;
+  return tipos.map((t) => `${CAMPOS_BUSCA[t].norm}.${op}.${encodeURIComponent(valor)}`).join(",");
+}
+
+async function consultarItens(condicoes) {
+  const caminho = "/rest/v1/itens_correcoes?select=*&and=(" + condicoes.join(",") +
+                  ")&order=codigo.asc&limit=60";
+  return api(caminho);
+}
+
+function limparTermoFiltro(valor) {
+  return valor.replace(/[,()"]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+
+// Se o valor digitado/escolhido for exatamente uma linha/segmento conhecido,
+// filtra só por ele; senão busca por parte do nome.
+function condicaoLista(campo, valor, lista) {
+  const alvo = textoSimples(valor).trim();
+  const exato = lista.find(([nome]) => textoSimples(nome).trim() === alvo);
+  if (exato) {
+    // alguns valores na base têm espaço na ponta; cobre as variantes
+    const variantes = [exato[0], " " + exato[0], exato[0] + " "];
+    return "or(" + variantes.map((v) => campo + ".eq." + encodeURIComponent(v)).join(",") + ")";
+  }
+  return campo + ".ilike." + encodeURIComponent("*" + valor + "*");
+}
+
+function condicoesFiltros() {
+  const condicoes = [];
+  const grupo = limparTermoFiltro($("fltGrupo").value);
+  if (grupo) {
+    const g = encodeURIComponent("*" + grupo + "*");
+    condicoes.push(`or(categoria.eq.${encodeURIComponent(grupo)},descricao_categoria.ilike.${g})`);
+  }
+  const linha = limparTermoFiltro($("fltLinha").value);
+  if (linha) condicoes.push(condicaoLista("linha", linha, LINHAS));
+  const segmento = limparTermoFiltro($("fltSegmento").value);
+  if (segmento) condicoes.push(condicaoLista("segmento", segmento, SEGMENTOS));
+  const loja = $("fltLoja").value;
+  if (loja) condicoes.push("loja.eq." + encodeURIComponent(loja));
+  return condicoes;
+}
+
+function filtrosAtivosTexto() {
+  const partes = [];
+  if ($("fltGrupo").value.trim()) partes.push("grupo “" + $("fltGrupo").value.trim() + "”");
+  if ($("fltLinha").value.trim()) partes.push("linha “" + $("fltLinha").value.trim() + "”");
+  if ($("fltSegmento").value.trim()) partes.push("segmento “" + $("fltSegmento").value.trim() + "”");
+  if ($("fltLoja").value) partes.push("loja " + $("fltLoja").value);
+  return partes;
+}
+
+async function buscar() {
+  const termo = $("inpBusca").value.trim();
+  const filtros = condicoesFiltros();
+  if (!termo && !filtros.length)
+    return mostrarMsg($("buscaMsg"), "Digite um código ou preencha um filtro para buscar.", "aviso");
+  mostrarMsg($("buscaMsg"), "", "ok");
+  $("btnBuscar").disabled = true;
+  $("areaDetalhe").innerHTML = "";
+  itemSelecionado = null;
+
+  try {
+    let encontrados = [];
+    let parcialUsado = false;
+
+    if (!termo) {
+      encontrados = await consultarItens(filtros);
+    } else if (tipoBusca === "descricao") {
+      const q = encodeURIComponent("*" + limparTermoFiltro(termo) + "*");
+      encontrados = await consultarItens([`descricao_produto.ilike.${q}`, ...filtros]);
+    } else {
+      const termoNorm = normalizar(termo);
+      if (!termoNorm) {
+        mostrarMsg($("buscaMsg"), "Esse termo não tem letras nem números para buscar.", "aviso");
+        return;
+      }
+      const tipos = tipoBusca === "auto" ? ORDEM_AUTO : [tipoBusca];
+      encontrados = await consultarItens([`or(${montarFiltro(tipos, termoNorm, false)})`, ...filtros]);
+      if (!encontrados.length && $("chkParcial").checked && termoNorm.length >= 4) {
+        encontrados = await consultarItens([`or(${montarFiltro(tipos, termoNorm, true)})`, ...filtros]);
+        parcialUsado = encontrados.length > 0;
+      }
+      encontrados.forEach((item) => {
+        item._achouPor = tipos
+          .filter((t) => {
+            const v = item[CAMPOS_BUSCA[t].norm] || "";
+            return parcialUsado ? v.includes(termoNorm) : v === termoNorm;
+          })
+          .map((t) => CAMPOS_BUSCA[t].rotulo);
+      });
+    }
+
+    resultados = encontrados;
+    renderizarResultados(termo, parcialUsado);
+  } catch (e) {
+    if (e.status === 401) { sair(); mostrarMsg($("loginMsg"), "Sua sessão expirou. Entre de novo.", "aviso"); }
+    else mostrarMsg($("buscaMsg"), "Erro na busca: " + e.message, "erro");
+  } finally {
+    $("btnBuscar").disabled = false;
+  }
+}
+
+function renderizarResultados(termo, parcialUsado) {
+  const area = $("areaResultados");
+  if (!resultados.length) {
+    area.innerHTML = `<div class="estado"><span class="icone">🔍</span>
+      Nenhum item encontrado${termo ? ` para <strong>${esc(termo)}</strong>` : ""} com esses filtros.<br>
+      Confira o número na nota, tente pelo código de barras ou limpe algum filtro.</div>`;
+    return;
+  }
+  const avisoLimite = resultados.length >= 60
+    ? " Mostrando os primeiros 60 — refine o número para diminuir a lista." : "";
+  const avisoParcial = parcialUsado ? " (busca por parte do número)" : "";
+  const ativos = filtrosAtivosTexto();
+  const avisoFiltros = ativos.length ? " Filtros: " + esc(ativos.join(", ")) + "." : "";
+  area.innerHTML =
+    `<p class="resumo"><strong>${resultados.length}</strong> item(ns) encontrado(s)${avisoParcial}.${avisoFiltros}${avisoLimite}
+     Confira o <strong>grupo/categoria</strong> da nota antes de escolher.</p>
+     <div class="grid">${resultados.map(cardItem).join("")}</div>`;
+  area.querySelectorAll(".item-card").forEach((el) => {
+    el.addEventListener("click", () => selecionarItem(Number(el.dataset.linha)));
+  });
+  if (resultados.length === 1) selecionarItem(resultados[0].linha_planilha);
+}
+
+function cardItem(item) {
+  const grupo = item.descricao_categoria || item.categoria || "Sem categoria";
+  return `
+  <button type="button" class="item-card" data-linha="${item.linha_planilha}">
+    <span class="grupo" title="${esc(grupo)}">${esc(grupo)}</span>
+    <p class="item-desc">${esc(item.descricao_produto || "Sem descrição")}</p>
+    <dl class="kv">
+      <dt>Código</dt><dd>${valorOuVazio(item.codigo)}</dd>
+      <dt>Código NFe</dt><dd>${valorOuVazio(item.codigo_nfe)}</dd>
+      <dt>Cód. barras</dt><dd>${valorOuVazio(item.codigo_barras)}</dd>
+      <dt>RND</dt><dd>${valorOuVazio(item.rnd)}</dd>
+      <dt>N.Fábrica</dt><dd>${valorOuVazio(item.n_fabrica)}</dd>
+    </dl>
+    ${item._achouPor?.length ? `<div class="achou-por">Achou por: ${esc(item._achouPor.join(", "))}</div>` : ""}
+  </button>`;
+}
+
+/* ================= detalhe + correção NFe ================= */
+const CAMPOS_ITEM = [
+  ["codigo", "Código do item"],
+  ["descricao_produto", "Descrição do produto"],
+  ["codigo_nfe", "Código NFe"],
+  ["codigo_barras", "Código de barras"],
+  ["rnd", "RND"],
+  ["n_fabrica", "N.Fábrica"],
+  ["ncm", "NCM"],
+  ["categoria", "Grupo / categoria (número)"],
+  ["descricao_categoria", "Descrição da categoria"],
+  ["linha", "Linha"],
+  ["segmento", "Segmento"],
+  ["loja", "Loja (origem)"]
+];
+const ROTULOS_CAMPOS = Object.fromEntries(CAMPOS_ITEM);
+
+function selecionarItem(linhaPlanilha) {
+  itemSelecionado = resultados.find((i) => i.linha_planilha === linhaPlanilha) || null;
+  document.querySelectorAll(".item-card, .item-linha").forEach((el) =>
+    el.classList.toggle("selecionado", Number(el.dataset.linha) === linhaPlanilha));
+  if (!itemSelecionado) return;
+  const i = itemSelecionado;
+  $("areaDetalhe").innerHTML = `
+  <div class="card detalhe">
+    <span class="grupo">${esc(i.descricao_categoria || i.categoria || "Sem categoria")}</span>
+    <h2>${esc(i.descricao_produto || "Sem descrição")}</h2>
+    <p class="codigo-grande">Código do item: <strong>${esc(i.codigo || "—")}</strong></p>
+    <p class="hint" style="margin:0 0 14px">Todos os campos abaixo podem ser alterados.
+       O que você mudar fica destacado; depois é só salvar. Cada alteração entra no histórico.</p>
+    <div class="campos">
+      ${CAMPOS_ITEM.map(([campo, rotulo]) => `
+        <div class="campo">
+          <label class="rotulo" for="edit-${campo}">${esc(rotulo)}</label>
+          <div class="autocomplete-wrap">
+            <input class="field edit-campo" id="edit-${campo}" data-campo="${campo}"
+                   type="text" autocomplete="off" value="${esc(i[campo] || "")}">
+          </div>
+        </div>`).join("")}
+    </div>
+
+    <div class="correcao">
+      <div class="correcao-linha">
+        <button class="btn-salvar" id="btnSalvarItem" type="button">Salvar alterações</button>
+        <button class="btn-copiar" id="btnDesfazerItem" type="button">Desfazer mudanças</button>
+        <button class="btn-copiar" id="btnCopiarCodigo" type="button">Copiar código do item</button>
+      </div>
+      <div id="correcaoMsg"></div>
+    </div>
+  </div>`;
+
+  document.querySelectorAll(".edit-campo").forEach((input) => {
+    input.addEventListener("input", () => marcarCampoAlterado(input));
+  });
+  // sugestões nos campos de grupo, linha e segmento
+  ligarSugestoesGrupo($("edit-categoria"), (grupo) => {
+    $("edit-descricao_categoria").value = grupo[1];
+    marcarCampoAlterado($("edit-categoria"));
+    marcarCampoAlterado($("edit-descricao_categoria"));
+  });
+  ligarSugestoesLista($("edit-linha"), LINHAS, "linha",
+    () => marcarCampoAlterado($("edit-linha")));
+  ligarSugestoesLista($("edit-segmento"), SEGMENTOS, "segmento",
+    () => marcarCampoAlterado($("edit-segmento")));
+
+  $("btnSalvarItem").addEventListener("click", salvarAlteracoesItem);
+  $("btnDesfazerItem").addEventListener("click", () => selecionarItem(linhaPlanilha));
+  $("btnCopiarCodigo").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(i.codigo || "");
+      mostrarMsg($("correcaoMsg"), "Código do item copiado: " + (i.codigo || ""), "ok");
+    } catch {
+      mostrarMsg($("correcaoMsg"), "Não consegui copiar automaticamente. Código: " + (i.codigo || ""), "aviso");
+    }
+  });
+  $("areaDetalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function marcarCampoAlterado(input) {
+  const antes = String(itemSelecionado?.[input.dataset.campo] || "").trim();
+  input.classList.toggle("alterado", input.value.trim() !== antes);
+}
+
+async function salvarAlteracoesItem() {
+  if (!itemSelecionado) return;
+  const mudancas = [];
+  document.querySelectorAll(".edit-campo").forEach((input) => {
+    const campo = input.dataset.campo;
+    const antes = String(itemSelecionado[campo] || "").trim();
+    const depois = input.value.trim();
+    if (depois !== antes) mudancas.push({ campo, antes, depois });
+  });
+  if (!mudancas.length)
+    return mostrarMsg($("correcaoMsg"), "Nenhum campo foi alterado ainda.", "aviso");
+  const obrigatorioVazio = mudancas.find((m) =>
+    (m.campo === "codigo" || m.campo === "descricao_produto") && !m.depois);
+  if (obrigatorioVazio)
+    return mostrarMsg($("correcaoMsg"),
+      "O campo " + ROTULOS_CAMPOS[obrigatorioVazio.campo] + " não pode ficar vazio.", "aviso");
+
+  const resumo = mudancas.map((m) =>
+    "• " + ROTULOS_CAMPOS[m.campo] + ": " + (m.antes || "(vazio)") + " → " + (m.depois || "(vazio)")
+  ).join("\n");
+  const confirmar = confirm(
+    "Confirmar as alterações deste item?\n\n" +
+    "Item: " + (itemSelecionado.codigo || "") + " — " + (itemSelecionado.descricao_produto || "") +
+    "\n\n" + resumo);
+  if (!confirmar) return;
+
+  $("btnSalvarItem").disabled = true;
+  try {
+    // 1) registra cada mudança no histórico
+    await api("/rest/v1/correcoes_itens", {
+      method: "POST",
+      headers: { "Prefer": "return=minimal" },
+      body: JSON.stringify(mudancas.map((m) => ({
+        linha_planilha: itemSelecionado.linha_planilha,
+        campo: m.campo,
+        valor_antes: m.antes || null,
+        valor_depois: m.depois || null
+      })))
+    });
+    // 2) atualiza o item (as buscas normalizadas são refeitas pelo banco)
+    const corpo = {};
+    mudancas.forEach((m) => { corpo[m.campo] = m.depois || null; });
+    await api("/rest/v1/itens_correcoes?linha_planilha=eq." + itemSelecionado.linha_planilha, {
+      method: "PATCH",
+      headers: { "Prefer": "return=minimal" },
+      body: JSON.stringify(corpo)
+    });
+    mudancas.forEach((m) => {
+      itemSelecionado[m.campo] = m.depois || null;
+      const campoNorm = m.campo + "_norm";
+      if (campoNorm in itemSelecionado) itemSelecionado[campoNorm] = normalizar(m.depois) || null;
+    });
+    // atualiza o card na lista, sem perder a posição
+    const card = document.querySelector(
+      `.item-card[data-linha="${itemSelecionado.linha_planilha}"]`);
+    const linhaTabela = document.querySelector(
+      `.item-linha[data-linha="${itemSelecionado.linha_planilha}"]`);
+    if (card) {
+      const novoCard = document.createElement("div");
+      novoCard.innerHTML = cardItem(itemSelecionado);
+      const substituto = novoCard.firstElementChild;
+      substituto.classList.add("selecionado");
+      substituto.addEventListener("click", () =>
+        selecionarItem(itemSelecionado.linha_planilha));
+      card.replaceWith(substituto);
+    } else if (linhaTabela) {
+      const corpo = document.createElement("tbody");
+      corpo.innerHTML = linhaItem(itemSelecionado);
+      const substituta = corpo.firstElementChild;
+      substituta.classList.add("selecionado");
+      substituta.addEventListener("click", () =>
+        selecionarItem(itemSelecionado.linha_planilha));
+      linhaTabela.replaceWith(substituta);
+    }
+    const linha = itemSelecionado.linha_planilha;
+    selecionarItem(linha);
+    mostrarMsg($("correcaoMsg"),
+      "Alterações salvas (" + mudancas.length + " campo(s)) e registradas no histórico.", "ok");
+    carregarHistorico();
+  } catch (e) {
+    mostrarMsg($("correcaoMsg"), "Não consegui salvar: " + e.message, "erro");
+  } finally {
+    const btn = $("btnSalvarItem");
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ================= sugestões de grupo ================= */
+const GRUPOS = [["001","CONTINENTAL - ATE FREIOS",229],["002","DANA - SPICER",515],["003","APLIC - COMANDO TUCHOS",370],["004","CARPARTES - CHUPETAS/ PENDENTES LED",5],["005","BEPO - ESPELHOS RETROVISORES",47],["006","COTACAO - ABRACADEIRAS/ PARAFUSOS/PORCAS",223],["007","AUTOTRAVI - BORRACHAS",242],["008","ZF - SACHS EMBREAGEM/ ATUADORES",403],["009","KTR - FUSIVEIS",59],["010","DAYCO - CORREIAS",995],["011","EFRARI - CABOS",1005],["012","SEM FORNECEDOR - SEATCAR",54],["013","URBA - BROSOL BOMBA COMBUSTIVEL",26],["014","NGK - VELAS CABOS BOBINAS SENSORES",703],["015","SEM FORNECEDOR - CESTARI",36],["016","COFAP - AUTO AMORTECEDOR",2067],["017","GATES - CORREIAS INDUSTRIAIS",120],["018","COLUMBIA - BUZINA/VALVULA TERMOSTATICA",50],["019","MASTRA - SILENCIOSO/CATALISADOR",576],["020","BRASFIT - CONEXOES",127],["021","MARFLEX - IGNICAO",349],["022","RCN - ANEL GARFO SINCRONIZ",64],["023","COTACAO - ABRACADEIRAS PLASTICAS E METAL",31],["024","IRMAOS NERI - PARAFUSOS PORCAS ARRUELAS",14],["025","APEX - FERRAMENTAS",149],["026","BOSCH - FREIO HIDRAULICO - ACP",348],["027","METALMATRIX - ABRACADEIRAS",40],["028","FRASLE MOBILITY - NAKATA PIVO/BARRA/TERM",1981],["029","SEM FORNECEDOR - BORCOL",33],["030","SEM FORNECEDOR - BERGSON BUZINAS",1],["031","ECKISIL - CATRACAS AUTOMATICAS",121],["032","DRIVEWAY - PIVO/BARRA/TERMINAL",524],["033","GRANEIRO - BRACOS/PIVO",232],["034","RIVERTEC - BUCHAS/JUMELOS/PINOS",91],["035","FIAMM - BUZINAS",34],["036","FABRACO - EMBUCHAMENTOS",53],["037","SEM FORNECEDOR - FABRINI",7],["038","DNI - RELES",411],["039","FRUM - TAMBORES/CUBOS/DISCOS DE FREIO",77],["040","FRASLE MOBILITY - CONTROIL",1059],["041","CONTITECH - MOLAS PNEUMATICA",26],["042","MONROE - AXIOS BASES/BUCHAS",1015],["043","ILG - TERMINAIS P BATERIAS",18],["044","ARTEB - FAROL/LANTERNAS",446],["045","IMA -",879],["046","MSA - MOLAS",97],["047","RODAFUSO - PARAFUSOS/TARUGOS",163],["049","SEM FORNECEDOR - IPAB",404],["050","VALEO - CIBIE",237],["051","VULCANBOR - AUTO",15],["052","SPAAL - JUNTAS",875],["053","FRASLE MOBILITY - FRASLE",1021],["054","NORFLEX - MANGUEIRAS DE FREIO",551],["055","MARILIA - INSTS/PECAS",316],["056","COFAP - MAGNETI MARELLI INJECAO/ ILUMINA",1348],["057","ZF - TRW POLIMATIC",36],["058","PLATINAC - PLATINADOS",12],["059","MOMAG - SAPATA FREIO",52],["060","BOBINAUTO - BOBINA CAMPO",55],["063","TANCLICK - TAMPAS",236],["064","IRMA CESTARI -",218],["065","SEM FORNECEDOR - UDEX",69],["066","ZF - TRW DIRECAO/ FREIOS/ SUSPENSAO",1465],["067","COFAP - MAGNETI MARELLI CARBURADOR",23],["068","DNI - FIOS E CABOS",61],["069","KARINA JULIMAR -",487],["070","WZANONI - DIVERSOS",107],["071","ZEN - ELETRICA",752],["072","AESA - MOLAS",436],["073","IGUACU -",276],["074","COFAP - KIT AMORTECEDOR/ MOLAS",1113],["075","BOSCH - BUZINA - AEM",4],["076","JAMAICA -MANGOTES",1017],["077","SCHADEK - BOMBA DE OLEO/ AGUA",549],["078","CECCARELLI - REPAROS FREIO",365],["079","ZINNI GUELL - MECANISMOS",832],["080","KNORR BREMSE - FREIOS",346],["081","OSRAM - OSRAM LAMPADAS",171],["082","SEM FORNECEDOR - LENTES/LANTERNAS",27],["083","TECFIL - FILTROS",1167],["084","GAUSS - ELETRICA",1450],["085","TECBRIL -",137],["086","METAL LEVE - AUTO MOTOR",2025],["087","FORJISINTER - BUCHA MOTOR PARTIDAS",83],["088","KRUG - ESCOVAS E PORTA ESCOV",83],["090","SEM FORNECEDOR - UNIVERSAL",3],["091","ADACOPLAM - BRACOS/JUNTA ELASTICA",47],["092","EATON - ENGRENAGENS",581],["093","SEM FORNECEDOR - RAYTON ENGRENAGENS",209],["094","VISCONDE - RADIADORES E COLMEIAS",374],["095","SEM FORNECEDOR - AVM RODA LIVRE",13],["096","RF GRAXEIROS -",15],["098","SEM FORNECEDOR - GBR",44],["099","SEM FORNECEDOR - ORION RETENTORES",56],["101","SCHUCK -",248],["102","DELPHI - BOMBA D AGUA",20],["103","METAL LEVE - FILTROS",327],["104","SEM FORNECEDOR - SUL BRASILEIRA",18],["105","BEPO - TANQUES",79],["106","MAX GEAR - PECAS DIFERENCIAL",324],["108","TRIADE -",330],["109","ALUPAR - REBITES ALUMINIO",82],["110","GRANBEK - ALAVANCAS",22],["111","URBA - BOMBA D AGUA",198],["112","CONTINENTAL - VDO SENSOR/INTERRUPTOR/INJ",269],["113","ZF - WABCO",354],["114","SEM FORNECEDOR - WAPSA",13],["116","DELPHI - INJECAO",241],["117","VETOR - VTO AUTO",486],["118","SEM FORNECEDOR - JURID",2],["119","GUARNITEX - VELUMOID/GARRA",6],["120","VENT LANGER - BUJOES/ESPOLETAS",147],["122","MEC PAR - SEMI EIXO",69],["123","BOVENAU - MACACOS HIDRAULICOS",22],["124","BZ AUTOMOTIVE - RODAS/REGULAGENS/CUICA",49],["125","WONKRU -",57],["126","METAL LEVE - AUTO MOTOR - COMPONENTES",429],["127","HENKEL - LOCTITE AUTOMOTIVO",42],["128","BRASCOLA - ADESIVO/COLA",10],["129","SUSIN FRANCISCUTI - VIRABREQUIM",115],["130","SABO - RETENTORES",1161],["131","WAHLER -",150],["132","FRASLE MOBILITY - NAKATA PASTILHAS",253],["133","GRAMOLA - ALGEMAS/BATEDORES/SUPORTES/COR",231],["135","KIT & CIA -",888],["136","METAL LEVE - AUTO ANEL SEGMENTO",502],["137","FACOBRAS - PARTE ELETRICA",136],["138","FRASLE MOBILITY - NAKATA BOMBA DE OLEO",60],["139","KAYRES -",60],["140","SEM FORNECEDOR - VENDA CASADA",1154],["141","SEM FORNECEDOR - WRV",25],["143","GATES - CORREIAS AUTOMOTIVAS",533],["144","VALEO - EMBREAGENS",162],["145","VALEO - RADIADORES",216],["146","CONTITECH - CORREIAS AUTOMOTIVAS",794],["147","CORTECO - AUTOMOTIVO",401],["148","BOSCH - FILTROS - AGJ",160],["149","BOSCH - CABOS VELAS - AGI",82],["150","OMIELAM - CARCACAS EMB POLIAS IAPOL",54],["151","CONTITECH - CORREIAS INDUSTRIAIS",530],["152","VALCLEI - CARCACAS TUBOS VALVULAS",544],["153","OSPINA - CHAVE SETA",124],["155","IGASA - TANQUES/CARTER/PROTETOR CARTER",345],["156","CABOVEL - CABOS",1334],["157","TC CHICOTES - CHICOTES E CONECTORES",485],["158","BOSCH - REMANUFATURADOS LINHA VERDE",123],["159","BOSCH - SENSOR ABS - AKP",89],["160","PERFECT - PECAS AUTOMOTIVAS",931],["161","KOSTAL - CHAVE SETAS",340],["162","RETROVEX -",273],["163","MODEFER -",444],["164","SEM FORNECEDOR - KS",21],["165","MIX - CAPACETES",57],["166","NINO - FAROIS",158],["167","AJE -",112],["168","DELPHI - CABOS VELA",51],["169","VIEMAR - PIVO/BARRA/TERMINAL",1251],["170","DURAKIT - BATENTES/COIFAS",331],["171","WEGA - FILTROS",1229],["172","WEELPAR - BUJOES/ARRUELAS",65],["173","MEC PAR - PECAS DIFERENCIAL",157],["174","IKRO -",566],["175","TSA - SENSORES DE NIVEL",506],["177","MTE THOMSON -",796],["179","SEM FORNECEDOR - IPV FAROIS",52],["180","HENKEL - LOCTITE INDUSTRIAL",112],["181","DOFAB -",183],["182","GONEL - RESERVATORIO",294],["183","VIRTUAL PLASTICOS -",330],["184","3M - FITAS ISOLANTES/ ADESIVO",13],["186","SEM FORNECEDOR - METALUGICA BAHIA",10],["187","DAYCO - CABOS DE IGNICAO",73],["188","VALEO - CHAVES DE SETA",21],["189","ALIPERT - MOLAS HELICOIDAIS",272],["190","SEM FORNECEDOR - WAPSA BATERIA",2],["191","SEM FORNECEDOR - KADRON",12],["192","HIPPER FREIOS -",714],["193","SEM FORNECEDOR - WAYSER",18],["194","DYNA - PALHETAS",121],["195","SCHUNK -",102],["196","SIKA - ADESIVOS E SELANTES",8],["197","SEM FORNECEDOR - TECMECANIC",30],["198","VALEO - MOTOR VENT",59],["199","SEM FORNECEDOR - ELIMAN RADIADOR",12],["200","SEM FORNECEDOR - CHERRY",7],["201","MULTIQUALITA -",195],["202","COBREQ - MOTOS",166],["203","DIAFRAG -",272],["204","JOJAFER - ANTENA",9],["205","ENINCO -",30],["206","EATON - OLEO",13],["207","FABRECK -",236],["208","COFAP - MOTO TUBO/KIT TRACAO",107],["209","SEM FORNECEDOR - FMK",1],["210","FLYNN -",212],["211","YIMING PARTS -",9],["212","KMC - CORRENTES",33],["213","DELPHI - BATERIAS",1],["214","BOSCH - MOTOS",9],["216","SEM FORNECEDOR - BORGWARNER TURBINAS",17],["217","SEM FORNECEDOR - AQUARIUS",30],["218","RIC VALVULAS - MOTO",34],["219","METAL LEVE - MOTO ANEL SEGMENTO",70],["220","MAGNETRON - INJECAO",1488],["221","SEM FORNECEDOR - MORCEGO",9],["222","SPORTIVE -",405],["223","MCA - CABOS",297],["224","METAL LEVE - MOTO MOTOR",251],["225","SEM FORNECEDOR - MGL",5],["226","MOFARDINI -",100],["227","SEM FORNECEDOR - PRICOL",9],["228","GIVI - BAU",9],["229","SEM FORNECEDOR - MA ACESSORIO",19],["230","NGK - MOTO VELAS",77],["231","SEM FORNECEDOR - MEGAVILE",63],["232","SNR - NTN ROLAMENTO INDUSTRIAL",319],["233","FALSI E FALSI -",103],["234","FRASLE MOBILITY - FRASLE MOTOS",20],["235","SEM FORNECEDOR - RENASCENCA",52],["236","RIFFEL -",280],["237","SEM FORNECEDOR - RONCAR",118],["238","ZM - SOLENOIDE",233],["239","DUAS BARRAS -",129],["240","SABO - MOTOS",37],["241","SCHERER -",407],["242","DELTA - CAPAS",33],["243","SEM FORNECEDOR - SIVERST",87],["244","SEM FORNECEDOR - MOTOPECAS",16],["245","VAZ - KIT TRACAO",113],["246","TANCLICK - CONECTORES",59],["247","PROTORK - METAL",754],["248","DELPHI - TURBO",73],["249","ZM - MOTOR PARTIDA",333],["250","SEM FORNECEDOR - VALFLEX",36],["251","PROTORK - PLASTICO ESPECIAL",356],["252","ARCA - RETENTORES",547],["253","ZM - CRUZETAS",38],["254","PPK - ROLAMENTOS",71],["255","NACHI - ROLAMENTOS",54],["256","PROTEC -",104],["257","CROMO FORTE -",228],["258","ECO MOTO -",87],["259","SEM FORNECEDOR - GRUA RACING",109],["260","RIOSULENSE - MOTOPECAS",51],["261","SEM FORNECEDOR - MOTOVISOR",37],["262","VEDAMOTORS -",486],["263","DHB - COMPONENTES AUTOMOTIVOS",230],["264","CONTROLFLEX -",556],["265","SEM FORNECEDOR - PARAMOTOS",95],["266","ZM - PARAFUSOS E PORCAS",317],["267","GVS - RETROVISORES",447],["268","PARAFLU - ADITIVOS",19],["269","FLY - CAPACETES",42],["270","CIRCUIT -",220],["271","FORTUNA -",95],["272","STYLU -",136],["273","SEM FORNECEDOR - MDV",43],["274","LAQUILA -",1015],["275","MOTO BOR -",141],["276","POLIVISOR -",69],["277","MACLUB -",9],["278","PIRAVAL - CAPAS E ELASTICOS",94],["279","COMETA - MANETE/PEDALEIRA/CAVALETE",404],["280","DANIDREA -",358],["281","REDFOX -",1260],["282","MELC - CARENAGEM",955],["283","VULCAFLEX -",2],["284","SEM FORNECEDOR - WIX",120],["285","TAURUS - CAPACETES",402],["286","SEM FORNECEDOR - PARANOA",1],["287","COFAP - MAGNETI MARELLI BATERIAS",7],["288","DURAMETAL - TAMBORES/CUBOS/DISCOS DE FRE",110],["289","DELCO REMY - ELETRICA",240],["290","VALCLA -",166],["292","VOBER - CUBOS FREIOS",54],["293","ACREVEA - MOTO PECAS",7],["295","VEDOX - BUCHAS",164],["296","CONTITECH - CORREIA INDUSTRIAL",137],["297","WBOUR - METAL BORRACHA",104],["298","ORI - FERRAGENS",596],["300","SEM FORNECEDOR - CINAP MANCAIS",37],["301","SEM FORNECEDOR - SDW",4],["302","RIC VALVULAS - AUTOMOTIVO",225],["303","CORTECO - MOTOPECAS",51],["304","ELRING - JUNTAS/RETENTOR",1198],["305","FEY - PARAFUSOS MOTOPECAS",31],["306","CEAT - PNEUS",12],["307","IKS - CABOS MOTOS",216],["308","SCHULZ - OLEO",3],["309","ROUTE - BATERIAS",13],["310","PINGUIM - COLMEIA/RADIADOR",62],["311","MT - ACESSORIOS",454],["312","SEM FORNECEDOR - ORBITAL",42],["313","RINALDI - PNEUS E CAMARAS AR",100],["314","SEM FORNECEDOR - VAZ CAPACETES",33],["315","DUNAX - DULUB LUBRIFICANTES",15],["316","TECFIL - FILTROS MOTOS",50],["317","PROTORK - CAPACETES",673],["318","SEM FORNECEDOR - PLASTCYCLE",76],["319","WGK -",205],["320","SEM FORNECEDOR - REBELLI",15],["321","FRASLE MOBILITY - NAKATA CRUZ/J.HOM/TRIZ",802],["322","HELIAR - BATERIAS",5],["323","POSITRON - MOTOS",25],["324","SEM FORNECEDOR - KNOX",63],["325","ARBYN -",153],["326","LEVORIN - PNEUS E CAMARAS AR",113],["327","POLIMET -",246],["328","FEY - PARAFUSOS AUTOMOTIVO",122],["329","SEM FORNECEDOR - ZMT",13],["330","GTI - BATERIAS",12],["331","SEM FORNECEDOR - GOLD NEWS",47],["332","YUASA - BATERIAS",16],["333","THL - TENSOR/GUIA/DIAFRAGMA",49],["334","PLASMOTO - FAROIS E CARCACAS",343],["336","CINPAL -",339],["337","SEM FORNECEDOR - ECLIPSE",1],["339","SEM FORNECEDOR - RAINHA",16],["340","GOODYEAR - CORREIAS AGRICOLAS",260],["341","2M PLASTIC - BRACO/PROTETOR",265],["342","POLO -",74],["343","SEM FORNECEDOR - MAZI",78],["344","GIJON -",25],["345","MOTTUL - LUBRIFICANTES",3],["346","DELLA ROSA -",28],["347","POWER STOP -",86],["348","NAJA - BATERIAS",12],["349","MG - MANGUEIRAS E CONEXOES",614],["350","IKS - CABOS AUTOMOTIVO",139],["351","WESTER -",176],["352","PANTANEIRO - CAPAS CHUVA",49],["353","SANFIL -",237],["354","INGRAX - LUBRIFICANTES",181],["356","TIMKEN - GRAXAS",3],["357","ELIOSMAR - ESTOPA/FLANELA",7],["358","AUTOPLAST - VBM DIFUSOR",126],["359","POSITRON - AUTOMOTIVO",12],["361","SAMPEL -",778],["362","SEM FORNECEDOR - RICAQUIMICA",3],["363","SEM FORNECEDOR - CARACOL",15],["364","SEM FORNECEDOR - LUVEX",15],["365","ZEN - MOTOS",2],["366","SEM FORNECEDOR - GBO MOTOPARTS",3],["367","CERCENA -",43],["368","PADO - CADEADOS",15],["370","MANDO -",8],["372","MASTIFLEX - MASSA CALAFETAR",2],["373","GRUD -",21],["374","CONTITECH - CORREIAS SLEEVE",54],["375","TIMKEN - ROLAMENTOS AUTOMOTIVO",343],["376","TUROTEST -",30],["377","TAPMATIC - QUIMATIC",67],["378","BINS - DIAFRAGMA",29],["379","BCR - BUCHA/BASE/COIFA",397],["380","SEM FORNECEDOR - PHOBUS",42],["381","RR RACING - CAPAS DE BANCO",61],["383","SEM FORNECEDOR - RUBLEMAS",41],["384","PARKER - FILTROS",95],["385","CONTITECH - ESTEIRAS",2],["386","YPF - LUBRIFICANTES",67],["387","CONTITECH - MAGUEIRA INDUSTRIAL",30],["388","LS -",87],["389","SNAP ON - CAR80/ DESINGRIPANTE/ SILICONE",31],["390","FILTRAN -",32],["391","VULCANBOR - MOTO",97],["393","DONALDSON - FILTROS AGRICOLA",261],["394","DSC - AUTOPECAS",466],["395","VIPAL -",2],["396","HELLA - FAROIS E LANTERNAS ORIGINAIS",43],["397","BACE - RAIOS",36],["398","FRASLE MOBILITY - NAKATA MOTOPECAS",128],["399","FITAM - LANTERNAS",375],["400","SGARIONI - BALANCINS",41],["401","PROVISION -",118],["402","SEM FORNECEDOR - WDI",100],["403","BORFLEX - BORRACHAS AUTOMOTIVAS",587],["404","NSK - ROLAMENTOS/CUBO",127],["406","SEM FORNECEDOR - TRATTO MANOPLAS",11],["407","AMS - FUSIVEIS",84],["408","COSER - KIT TRANSMICAO",54],["409","CAV - BOIAS DE TANQUE",85],["410","SEM FORNECEDOR - MAMMOTH GRAXA",10],["411","NAT - AUTOMOTIVO",594],["413","SEM FORNECEDOR - REI AUTO",42],["414","FINDER - ALAVANCAS",104],["415","GATE - ELETROVENTILADORES",58],["416","ISAPA - IMPORTADOS",11],["417","MS - ELASTICO",16],["418","NOBRE - RADIADORES",11],["419","TIGER AUTO -",266],["420","UNIBREQ -",47],["421","SCHAEFFLER - LUK EMBREAGEM/ ATUADORES",248],["422","PETRONAS - LUBRIFICANTES",317],["423","MONROE - AXIOS BIELETAS/BARRA",428],["424","PELOIA - TUBOS",41],["425","SCHAEFFLER - FAG ROLAMENTO/CUBO",56],["426","COBREQ - AUTOMOTIVO",399],["427","CORCERAMA -",102],["428","TAKAO -",4],["429","PROTER CAPAS - CAPA BANCO",71],["430","SEM FORNECEDOR - SUPER PRIME",9],["431","VETORE - BOMBA DAGUA",38],["432","COBREQ - FLUIDOS DE FREIOS",6],["433","BOSCH - FLUIDO FREIO - ACQ",9],["434","ZF - TRW FLUIDOS DE FREIOS",5],["435","AUTIMPEX - VOLANTE/CREMALHEIRA",119],["436","STALLION -",61],["437","GLOBO -",73],["440","VALEO - FTE",103],["441","DPA - POLIA",74],["442","DEMTEC -",120],["443","STARRETT -",58],["444","KATHO - CILINDRO RODA",123],["446","QUALLYMOTOS -",23],["447","VALEO - PALHETAS",10],["448","SABO - JUNTAS",880],["449","ABD - ELEMENTOS PLASTICOS",68],["450","DAYCO - NYTRON TENSOR E POLIAS",404],["451","SEM FORNECEDOR - LEMFORDER",84],["452","BRG - MANCAIS",97],["453","VALEO - ELETRICA",273],["455","BASTOS JUNTAS - JUNTAS/RETENTORES",1454],["457","BOSCH - FRICCAO - ACR",114],["458","MIW - TAMPAS DIVERSAS",17],["459","COFAP - GETOFLEX METAL BORRACHA",317],["461","TSK - ANEL/PORCA",131],["462","SEM FORNECEDOR - ROCOL",2],["463","CORTEC -",25],["464","COTEC - COFRAN ESPELHO RETROVISOR",360],["465","SEM FORNECEDOR - BRASRODA",13],["466","DPAULA -",355],["468","AUTO LINEA - BLOCOS/CABECOTES",78],["469","IGLESIAS - CABECOTES",2],["470","FLAUS -",189],["471","SEM FORNECEDOR - TOTA",5],["472","HPTECH - POLIAS",71],["473","SEM FORNECEDOR - VALPEC",28],["475","BOSAL - MACACOS",26],["476","EDANTI -",66],["477","SEM FORNECEDOR - UNICOL",87],["479","TUBA - CABOS",1102],["480","ORBI QUIMICA -",63],["481","PEROLA -",21],["482","AEROFLEX -",12],["483","SAO MIGUEL - AGUA DESTILADA/SOLUCAO",8],["484","HIMAFLEX - TORCAL PLASTICO",42],["485","JOTA PLASTIC - ANTENAS",9],["486","ELUMA - CANO COBRE",5],["487","MACLEINI - CINTO SEGURANCA",16],["488","IBTF - TORCAL LONADO",17],["489","PAIPE - RADIADOR DE OLEO",3],["490","WCR -",5],["491","DELPHI - COMPRESSOR",51],["492","MONROE - AMORTECEDORES",211],["493","RIOSULENSE - AUTOMOTIVO",547],["494","SABO - INDUSTRIAL",150],["495","SEM FORNECEDOR - VANNUCCI",59],["499","SEM FORNECEDOR - GBR LINHA 6000",31],["500","SKF - ROLAMENTOS AUTOMOTIVOS",432],["501","TIMKEN - ROLAMENTOS INDUSTRIAL",347],["502","SCHAEFFLER - INA ROLAMENTO/TUCHO/BALAN",218],["503","HCS - COLAR EMBREAGEM / ATUADOR",91],["504","SEM FORNECEDOR - ZKL",199],["505","BGL - BUCHAS FIXACAO",182],["506","SEM FORNECEDOR - BURGER",7],["507","FRM - ROLAMENTO E MANCAL INDUSTRIAL",328],["508","SEM FORNECEDOR - FCM",23],["509","SEM FORNECEDOR - JOHN CRANE",19],["510","SKF - ROL AXIAL AUTOCOMP ROLOS (THRB/BB)",334],["511","MADEMIL -",192],["512","INPACOM - SELO MECANICO",43],["513","NORTON - DISCO CORTE",84],["514","SKF - AUTO",608],["515","SKF - MAPRO",197],["516","SEM FORNECEDOR - INABRA",4],["518","SEM FORNECEDOR - VALVULA DE MOTOR",105],["520","SKF - HIBRIDOS",276],["522","SEM FORNECEDOR - VARGA DISCO/TAMBOR",179],["524","R&M - PROTETORES DE CORREIA",95],["526","TUPER - VANZIN ESCAPAMENTOS",43],["527","ENGATCAR - ENGATES E REBOQUES",17],["528","ORGUS - FAROIS",182],["529","RCD - FAROIS",54],["530","CODISA - COFRAN LENTES/LANTERNAS",150],["531","JCV - LENTES/LANTERNAS",179],["532","PRADOLUX - LENTES/LANTERNAS",297],["533","SEM FORNECEDOR - RN LENTES/LANTERNAS",72],["534","CONTINENTAL - VDO DISCO TACOGRAFO",6],["536","DELPHI - DIESEL",27],["537","SEM FORNECEDOR - FPA CARCACA BOMBA",7],["538","3M - FAIXAS REFLETIVAS",9],["539","BRASMECK - JUNTAS",20],["540","REVIAM - ELEMENTOS PLASTICOS/ CAMBIO",416],["541","SEM FORNECEDOR - CENTERPARTS",1],["542","BUTUEM - EMBUCHAMENTOS",187],["543","SUPORTE REI -",698],["544","URBA - BROSOL CARBURADORES",7],["545","INDERBRAS - BOIAS/TAMPA MODULO/SENSORES",134],["546","FRASLE MOBILITY - NAKATA BOMBA DAGUA",197],["547","FRASLE MOBILITY - NAKATA BOMBAS COMB",19],["548","SEM FORNECEDOR - PDV",30],["549","SEM FORNECEDOR - MENZELUB",28],["551","MHS - TRIANGULOS/ CAPAS PROTETORAS",10],["555","SEM FORNECEDOR - GRAZIMETAL",22],["557","DPL -",162],["558","COFAP - MAGNETI MARELLI LAMPADAS",80],["559","SEM FORNECEDOR - STRIKE IMPULSOR",25],["560","SEM FORNECEDOR - CORREIAS",25],["561","CONTITECH - TENSIONADORES/KIT TENSOR",136],["562","MASTRA - ACESSORIOS",521],["563","FRONTEC - ABRACADEIRAS DE NYLON",16],["564","URBA - BROSOL BOMBA DE OLEO",16],["565","SEM FORNECEDOR - BANDEJA DE SUSPENSAO",23],["566","AMPRI - BOMBA/CAIXA DIRECAO",319],["567","SEM FORNECEDOR - CARBURADORES",2],["568","SEM FORNECEDOR - FEDERAL MOGUL",6],["569","IPE QUIMICA - ARLA",2],["574","BOZZA - BOMBAS P GRAXAS E OLEOS",27],["575","SCHULZ - COMPRESSORES AUTOMOTIVOS",107],["576","REXON - ABRACADEIRAS",172],["577","OSRAM - NEOLUX LAMPADAS",44],["578","SEM FORNECEDOR - PDV MOTOS",3],["579","FREIOPARTS - REPARO DE FREIO",163],["580","SKF - MOTOS",16],["581","SEM FORNECEDOR - VISION",17],["582","SKF - MAPRO LUBRIFICANTES",29],["584","SEM FORNECEDOR - PEER",69],["585","SEM FORNECEDOR - MAKITY PROTETOR CARTER",74],["586","LNG -",410],["587","SEM FORNECEDOR - KICTECH",65],["588","GODKS -",8],["591","SEM FORNECEDOR - KLARION",87],["592","GRAMPOLA - GRAMPOS",127],["593","MARVINI - RESERVATORIO/MANGUEIRA",59],["596","EUROTECNICA - EURORICAMBI",733],["597","WD40 - THERON",9],["598","REXON - CORREIA INDUSTRIAL",702],["599","IMOLA -",23],["600","DESCONTINUADOS -",16977],["601","FAMA - ALGEMAS/BATEDORES/SUPORTES/WALTER",26],["605","SEM FORNECEDOR - CECK",1],["607","SEM FORNECEDOR - INDUTEC",64],["608","CIPEC -",459],["610","SKF - GRAXAS AUTOMOTIVAS",3],["615","CONTITECH - MANGUEIRAS",9],["619","NOTUS - RADIADORES",309],["620","IGUACU - MOTOS",6],["622","MTE THOMSON - MOTOS",16],["631","BIAGIO - TURBOS",79],["638","TEK BOND -",89],["640","DS -",1046],["646","SEM FORNECEDOR - ROLAMENTO",8],["686","RESIPECAS -",28],["687","FARJ - FREIOS",522],["719","JHP - IMPORTADOS",396],["724","SABO - TOTAL METAL BORRACHA",354],["736","COFAP - MAGNETI MARELLI KIT MOTOR",1],["772","METAL LEVE - COFAP MOTOS",18],["773","TRANKAR -",24],["775","STARKE -",170],["776","BOSCH - LAMPADAS - AEN",43],["777","MARFLEX - SPEED BRAKE",269],["778","SKF - WIND",38],["779","SPEED MAX -",2],["781","SKF - COTACAO",7],["785","SEM FORNECEDOR - ITA BOND",17],["786","PHILIPS - PHILIPS LAMPADAS",74],["787","PHILIPS - HALOWAY LAMPADAS",40],["789","F2J - FAROIS E LANTERNAS",74],["790","SKF - ROL AUTOCOMP ROLOS ESF (SRB)",288],["791","SKF - ROLAMENTO RIGIDO DE ESFERAS (DGBB)",659],["792","SKF - ROLAMENTOS Y/MANCAL",106],["793","SKF - ROL ESF CONTATO ANGULAR (ACBB)",218],["794","SKF - ROL ROLOS CILINDRICOS (CRB)",357],["795","SKF - ROLAMENTO DE ROLOS CONICOS (TRB)",60],["796","SKF - PRODUTOS DE TRANS DE POTENCIA (PT)",296],["798","SKF - PRODUTOS MONTADOS",68],["799","SKF - ROL AUTOCOMP ESF (SABB)",252],["800","SKF - ROLAMENTO DE AGULHA (NRB)",163],["801","IRB - CUBOS E ROLAMENTOS DE RODA",326],["802","PENTAGONO -",40],["804","DML - DISCO TACOGRAFO",6],["805","MOBENSANI - BUCHAS E COXINS",1950],["806","IABV - BUCHA/COXIM",282],["807","FRASLE MOBILITY - LONA FLEX",304],["808","SKF - ROLAMENTOS DE PRECISAO",3],["809","SKF - PRODUTOS ESPECIAIS PARA MAQUINAS",8],["810","SKF - ROLAMENTOS PLANOS E ROTULAS",27],["811","SKF - ROLAMENTO DE ROLOS TOROIDAIS",2],["812","SKF - PRODUTOS ESPECIAIS PARA INDUSTRIA",36],["813","SKF - VEDACOES",67],["814","MOBIL - LUBRIFICANTES",4],["823","RIFFEL - MOTOSPIRIT",110],["824","MULT POINT - BICOS",58],["825","TPARTS - IMPORTADOS",121],["826","STABILUS -",78],["827","DELPHI - VELAS",10],["828","DELPHI - FILTROS",12],["829","ROLTENS - TENSIONADORES",305],["831","FLEETGUARD - FILTROS",42],["832","SEM FORNECEDOR - VEDATEM",4],["833","EATON - VALVULA",119],["834","EATON - EMBREAGENS",85],["835","ASX - CAPACETES",175],["836","COBREQ - LONAS FREIO",59],["837","DITA - INDUZIDOS",71],["838","SNR - NTN ROLAMENTOS",49],["841","MIRADOR - SPARE PARTS",53],["842","RESERPLASTIC - RESERVATORIOS",116],["843","DNK - ADITIVOS",4],["844","ASTRO/ITACORDA -",5],["845","JAHU - PASTA DE ESMERILHAR",2],["846","QUINELATO FREIOS - REPAROS",782],["847","USIMEPS -",13],["848","ORAPLAS - CANO VW",12],["849","MOTO PECAS -",171],["850","FREEDOM - PNEUS",25],["851","CENTRAFIX - ABRACADEIRAS",45],["852","FRASLE MOBILITY - NAKATA AMORTECEDORES",315],["853","INDISA -",635],["854","F LUNA -",1],["856","ARIELO - INDUZIDO/ROTOR/ESTATOR",161],["857","VETOR - VTO MOTOPEÇAS",32],["858","MANN FILTER - FILTROS",571],["859","HELLA - LAMPADAS",6],["861","EMBUS -",2],["863","SEM FORNECEDOR - PACRI",1],["864","DANA - ALBARUS",216],["865","SEM FORNECEDOR - DENVER SOLDAS",20],["866","FLORIO - RESERVATORIO/MAGUEIRA",253],["867","SEM FORNECEDOR - SIVERST CARBURADOR",49],["868","SNR - NTN ROLAMENTO CX CAMBIO",12],["871","FW3 - CAPACETES",27],["872","VCJ - MOTOS",21],["873","SALES IMPORTADORA - FAROIS",4],["875","DISNAC - CAR FLOOR TAPETES",88],["876","4X4 IMPORTADOS - COIFA/KIT AMORTECEDOR",182],["878","FRASLE MOBILITY - CONTROIL FLUIDO FREIO",3],["881","COFAP - MAGNETI MARELLI VELA IGNICAO",67],["882","SEM FORNECEDOR - HARD KITS",1],["883","VIPER -",56],["884","CAUPLAS - MANGOTES",795],["886","SEM FORNECEDOR - MANGOTE INTERCOOLER",37],["887","GVS - PISCA MAIS",37],["889","REXON - MANTA",106],["890","KS - MOTO MOTOR",92],["891","SEM FORNECEDOR - MEGABOR",6],["892","MH3 PARTS -",1403],["893","BOSCH - DIESEL MECÂNICO - ADG",140],["894","BOSCH - IGNICAO SEM VELA - AGA",114],["895","SEM FORNECEDOR - 2MC",1],["897","BOSCH - ELETRICA - AEC/AED",603],["899","BOSCH - PALHETAS - AEK",114],["900","LUBRAX - LUBRIFICANTES",6],["904","BOSCH - INJECAO ELETRONICA - AGB",567],["905","ERBS - BATERIAS",14],["906","RAIOM - BATERIAS",3],["915","SEM FORNECEDOR - BATISTA TAMBOR",1],["916","BOSCH - VELAS - ASH",97],["921","IDEMITSU - OLEO MTR",8],["922","SEM FORNECEDOR - ARTECOLA",16],["923","PECAS ORIGINAIS - FIAT/GM/VW/FORD",14],["924","MF - ACESSORIOS",65],["925","FRASLE MOBILITY - FREMAX",678],["926","WEGA - FILTROS MOTOS",43],["927","SEM FORNECEDOR - ESTAMPARIA PAULISTA",28],["928","CONTINENTAL - ATE FLUIDO",2],["929","BOSCH - MOTORES ELETRICOS - AEE",61],["930","GAUSS - MOTOPEÇAS",153],["932","SEM FORNECEDOR - SANDMIX",28],["933","SEM FORNECEDOR - NUTRIEX",6],["934","SEM FORNECEDOR - MONTANA",5],["935","DID - CORRENTES",36],["936","BASTOS JUNTAS - MOTO JUNTAS/RETENTORES",44],["937","COFAP - MAGNETI MARELLI MOTO MOTOR",97],["938","SEM FORNECEDOR - KADESH",13],["939","HEAVY DUTY -",21],["940","PETROLUSA -",3],["941","SEM FORNECEDOR - TIRRENO FLUIDO",6],["942","MIKROM - LANTERNAS",4],["943","FLORIO - TAMPAS",120],["944","MECAR - CARBURADORES",8],["945","MAZZICAR - SAPATA FREIO",67],["946","VGERCIE - CGR COMBATE",70],["948","MELC - ILUMINACAO",103],["950","VALVOLINE - OLEO MTR",37],["951","SEM FORNECEDOR - TRIBOLUB",3],["952","GAUSS - LAMPADAS",128],["953","ZOUIL - INJECAO",916],["954","COFAP - MOTO AMORTECEDOR",47],["957","COFAP - MAGNETI MARELLI FILTROS",8],["961","DIRETEC - CHAVE SETAS",39],["962","GMW -",10],["963","MAGGION - PNEUS",29],["964","SEG AUTOMOTIVE - ELETRICA",314],["966","KYB - AMORTECEDORES",187],["967","IRB - RADIADORES",279],["968","METAL LEVE - MAHLE CLIMATIZACAO",131],["969","MARZU - FERRAGENS",41],["970","COMERCIAL REDE - FERRAGENS",14],["972","GL - LENTES E LANTERNAS",24],["973","SEM FORNECEDOR - MASTER CUT",31],["974","KGD - CAMARAS AR",11],["975","TABULEIRO - MOLAS",15],["976","LUSAR - SAPATAS DE FREIO",63],["977","BRIM - RENAM  FERRAGENS",175],["978","ATEMIS - MACANETA/CILINDRO PORTA",179],["979","KAISA - FERRAGENS",18],["983","SEM FORNECEDOR - BERTACHINI BUCHAS PINOS",63],["984","TECFIL - PALHETAS",36],["985","ELPER - EMBREAGENS",50],["986","BILBAO - DIVERSOS",206],["987","UNIVERSAL - FERRAGENS",420],["988","CODISA - COFRAN ESPELHO RETROVISOR",32],["989","EMBRYMAGEM AUTOMOTIVA - FERRAGENS",49],["990","FRASLE MOBILITY - NAKATA METAL BORRACHAS",667],["992","LCA - AUTOMOTIVA",11],["993","SUSPENSYS - RODAS",2],["994","3RHO - INTERRUPTORES E SENSORES",141],["995","VINCO - FAROIS",1],["996","VGERCIE - RECRIN ORIGINAL",98],["997","DRIVE - NEXUS FLUIDO FREIO",2]];
+
+function textoSimples(valor) {
+  return String(valor ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+}
+
+function sugestoesGrupo(termoBruto) {
+  const termo = textoSimples(termoBruto).trim();
+  if (!termo) return GRUPOS.slice(0, 12);
+  const termoNumero = termo.replace(/^0+/, "");
+  return GRUPOS.filter(([numero, nome]) => {
+    const numeroSemZeros = String(numero).replace(/^0+/, "") || "0";
+    return String(numero).startsWith(termo) ||
+           (termo.length < 3 && termoNumero && numeroSemZeros.startsWith(termoNumero)) ||
+           textoSimples(nome).includes(termo);
+  }).slice(0, 12);
+}
+
+function ligarSugestoesGrupo(input, aoEscolher) {
+  const caixa = document.createElement("div");
+  caixa.className = "sugestoes hidden";
+  input.parentElement.appendChild(caixa);
+  let ativa = -1;
+  let atuais = [];
+
+  function fechar() { caixa.classList.add("hidden"); ativa = -1; }
+  function desenhar() {
+    atuais = sugestoesGrupo(input.value);
+    ativa = -1;
+    if (!atuais.length) {
+      caixa.innerHTML = '<div class="sugestao"><span class="nome">Nenhum grupo encontrado</span></div>';
+    } else {
+      caixa.innerHTML = atuais.map(([numero, nome, qtd], idx) => `
+        <button type="button" class="sugestao" data-idx="${idx}">
+          <span class="numero">${esc(numero)}</span>
+          <span class="nome">${esc(nome)}</span>
+          <span class="qtd">${Number(qtd).toLocaleString("pt-BR")} itens</span>
+        </button>`).join("");
+      caixa.querySelectorAll(".sugestao").forEach((el) => {
+        el.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          escolher(Number(el.dataset.idx));
+        });
+      });
+    }
+    caixa.classList.remove("hidden");
+  }
+  function escolher(idx) {
+    const grupo = atuais[idx];
+    if (!grupo) return;
+    input.value = grupo[0];
+    fechar();
+    aoEscolher(grupo);
+  }
+  input.addEventListener("input", desenhar);
+  input.addEventListener("focus", desenhar);
+  input.addEventListener("blur", () => setTimeout(fechar, 150));
+  input.addEventListener("keydown", (e) => {
+    const aberta = !caixa.classList.contains("hidden");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!aberta) { desenhar(); return; }
+      e.preventDefault();
+      ativa = e.key === "ArrowDown"
+        ? Math.min(atuais.length - 1, ativa + 1)
+        : Math.max(0, ativa - 1);
+      caixa.querySelectorAll(".sugestao").forEach((el, idx) =>
+        el.classList.toggle("ativa", idx === ativa));
+    } else if (e.key === "Enter" && aberta && ativa >= 0) {
+      e.preventDefault(); e.stopPropagation();
+      escolher(ativa);
+    } else if (e.key === "Escape") {
+      fechar();
+    }
+  }, true);
+}
+
+
+/* ================= sugestões de linha e segmento ================= */
+const LINHAS = [["LINHA 600",14579],["COFAP/MARELLI",4606],["SKF",4558],["NAKATA",4330],["METAL LEVE/MAHLE",3758],["BOSCH",2798],["SABO",2526],["MOBENSANI",1951],["TRW",1832],["CONTINENTAL",1767],["GAUSS",1729],["AXIOS",1518],["BASTOS JUNTAS",1498],["PROTORK",1491],["MAGNETRON",1489],["MH3 PARTS",1403],["CABOVEL",1334],["WEGA",1275],["REDFOX",1258],["TECFIL",1253],["VIEMAR",1251],["ELRING",1197],["INDUSTRIAS DIVERSAS",1174],["TUBA",1102],["VALEO",1078],["CONTROIL",1068],["DAYCO",1068],["MELC",1058],["DS",1046],["FRAS-LE",1025],["LAQUILA",1007],["EFRARI",1000],["PERFECT SYSTEM",929],["ZOUIL",916],["KIT & CIA",889],["ZM",887],["SPAAL",882],["I.M.A.",860],["MTE THOMSOM",812],["REXON",807],["EATON",799],["CAUPLAS",797],["NGK",783],["QUINELATO",783],["SAMPEL",778],["MANGOTES",763],["ZEN",752],["EUROTECNICA",732],["HIPPER FREIOS",714],["TINKEM",698],["FREMAX",678],["SUPORTE REI",668],["GATES",657],["INDISA",635],["COBREQ",631],["MG MANGUEIRAS",614],["IRB",606],["SCHADEK",606],["RIOSULENSE",599],["ORI",597],["NAT",596],["BORFLEX",585],["MASTRA",576],["MANN",571],["IKRO",566],["CONTROLFLEX",557],["ARCA",550],["COFRAN",541],["DRIVEWAY",524],["FARJ",522],["NORFLEX",522],["MASTRA - ACESSORIOS",521],["ATE",519],["VETOR",518],["4X4 IMPORTADOS",512],["TSA",506],["KARINA JULIMAR",490],["DELPHI",489],["GVS",486],["VEDAMOTORS",486],["TC CHICOTES",485],["SACHS",473],["ZINNI & GUELL",468],["DSC",466],["ARTEB",462],["CIPEC",462],["MT ACESSORIOS",453],["CORTECO",447],["MODEFER",444],["VALCLEI",437],["UNIVERSAL",424],["TAURUS",419],["NYTRON",417],["REVIAM",416],["DNI",409],["SPORTIVE",405],["COMETA",403],["VILA NOVA",396],["RIFFEL",390],["ELASTOMEROS",389],["FRASLE MOBILITY",385],["VISCONDE",374],["FLORIO",373],["MECANISMOS VIDROS",364],["APLIC",363],["MOLAS LAMINADAS",362],["BCR",360],["DANIDREA",358],["FITAM",358],["RAINHA DAS SETE",356],["WABCO",354],["RETROVEX",353],["DANA",350],["IKS",349],["KNORR BREMSE",346],["IGASA",344],["MARFLEX",344],["PLASMOTO",343],["CINPAL",339],["KOSTAL",338],["VIRTUAL PLASTICOS",331],["TRIADE",330],["FRM",329],["PETRONAS",322],["GETOFLEX",317],["MARILIA",316],["SEG AUTOMOTIVE",314],["AMPRI",313],["LNG AUTOMOTIVE",311],["NOTUS",309],["ROLTENS",305],["LONAFLEX",303],["MCA",297],["GONEL",294],["PRADOLUX",293],["TORK",291],["CLICK",289],["SNR ROLAMENTOS",283],["FERRAGENS",282],["IGUACU",282],["I.A.B.V",279],["ALIPERT",272],["DIAFRAG",272],["SCHERER",272],["SPEED BRAKE",269],["TIGER AUTO",266],["2M PLASTIC",265],["ABRACADEIRAS",265],["JAMAICA",259],["RIC COMPONENTES",259],["LUK",249],["AUTOPARTS",248],["SCHUCK",248],["POLIMET",246],["AUTOTRAVI",242],["SANFIL",238],["DELCO REMY",237],["FABRECK",236],["URBA",235],["INA",232],["DHB",230],["GRAMOLA/CORFAL",230],["CROMO FORTE",227],["MECPAR",221],["CIRCUIT",220],["IRMA CESTARI",217],["AESA",216],["FLYNN",212],["RAYTON",209],["BILBAO",208],["WGK",205],["OSRAM",199],["ZKL",199],["MULTIQUALITA",196],["ALBARUS",192],["MADEMIL",192],["KYB",190],["FLAUS",189],["BUTUEM",187],["ORGUS",183],["BERTOLOTO",182],["DOFAB",182],["INGRAX IND COMER GRAXAS",182],["ATEMIS",179],["JCV",178],["WESTER",176],["HELMETS",175],["DJALMA-BRAÇOS",171],["TIPH",171],["STARKE",170],["VGERCIE - RECRIN CBT",168],["MOTOPECAS",166],["VALCLA",166],["VEDOX",164],["RODAFUSO",163],["ARIELO",162],["NINO FAROIS",158],["LOCTITE",155],["ARBYN",153],["FEY",153],["MAX GEAR",150],["WAHLER",150],["CECCARELLI",149],["D.P.L",149],["MONROE",149],["BUJOES/ESPOLETAS",147],["TECBRIL",146],["VAZ",146],["3-RHO - INTERRUPTORES E SENSORES",141],["MOTO BOR",141],["BORGWARNER",140],["BELZER",138],["STLU MOTOPECAS",136],["SIVERST",135],["DUAS BARRAS",132],["INDERBRAS",132],["TSK",131],["FREIOPARTS - REPARO DE FREIOS",129],["BEPO",127],["DIMETIC",127],["FACOBRAS",127],["NSK",127],["VBM",126],["KATHO",123],["OSPINA",122],["DYNA",121],["TPARTS",121],["DEMTEC",120],["PROVISION",118],["RONCAR",118],["RESERPLASTIC",116],["AUTIMPEX",115],["SUSIN FRANCESCUTTI",115],["LEVORIN",114],["LUSAR",114],["KS",113],["AJE",112],["VULCANBOR",112],["GRUA RACING",109],["SCHULZ",108],["W. ZANONI",107],["TUBO REFRIGERACAO",106],["FINDER",104],["PROTEC",104],["FALSI E FALSI",103],["CORCERAMA",102],["DURAMETAL",102],["SCHUNK",102],["LNG",100],["MOFARDINI",100],["RINALDI",100],["WDI",98],["COFAP-VELA",97],["MANCAIS ESFERA",97],["NTN ROLAMENTOS",97],["FORTUNA",95],["IND. MOLAS DE ACO",95],["PARAMOTOS",95],["PARKER",95],["R&M",95],["PIRAVAL",93],["E.N.B.",91],["TEK BOND",89],["ECO",87],["KLARION",87],["LS",87],["UNICOL",87],["POWER STOP",86],["CAR FLOOR",85],["CAV",85],["AMS",84],["NORTON",84],["REBITES",84],["BUCHAS MOTOR PARTIDA",83],["MORGANITE",83],["BIAGIO",79],["FRUM",78],["STABILUS",78],["RN",76],["UDEX",76],["DPA",75],["F2J - FAROIS E LANTERNAS",74],["GBR",74],["LAMPADAS PHILIPS",74],["MAKITY FORTHEN",74],["POLO COMERCIO",74],["GLOBO",73],["HPTECH",73],["PPK",71],["PROTER CAPAS",71],["DITA",70],["PEER",69],["POLI VISOR",69],["ABD - ELEMENTOS PLASTICOS",68],["NWO",68],["MAZZICAR",67],["QUIMATIC - TAPMATIC",67],["YPF LUBRIFICANTES",67],["EDANTI",66],["DONALDSON",65],["MF - ACESSORIOS",65],["WEELPAR",65],["RCN / IMCE",64],["BERTACHINI - BUCHAS E PINOS",63],["INDUTEC",63],["KNOX IMPORT.",63],["MEGAVILE",63],["ORBI QUIMICA",63],["FIOS PARA INSTALACAO",61],["GRANERO",61],["RR RACING",61],["STALION",61],["KTR",59],["PLASTCYCLE",59],["VANNUCCI",59],["STARRETT",58],["STOIK",58],["BOBINAUTO",57],["MIX - CAPACETES",57],["ORION",57],["PILOTO",57],["RHODES",57],["FAG",56],["VIPER AROS",56],["VOBER",55],["COSER",54],["NACHI",54],["OMIELAM",54],["RCD - FAROIS",54],["SEAT CAR",54],["AUTO LINEA",53],["FABRACO",53],["KICTECH",53],["MIRADOR",53],["IPV",52],["RENASCENCA",52],["ELPER - EMBREAGENS",50],["BZ AUTOMOTIVE",49],["COLUMBIA/CLARINA",49],["GATE JOHNSON",49],["HELLA",49],["PANTANEIRO CAPAS",49],["THL",49],["BONI",48],["ADACOPLAM",47],["FAMA",47],["GOLD NEWS",47],["PARAFLU",47],["UNIBREQ",47],["MARVINI",45],["MAZI",44],["CERCENA",43],["INPACOM",43],["PERFILNOR",43],["VANZIN",43],["DIRETEC",42],["FLY-CAPACETE",42],["ORBITAL",42],["REI AUTOPARTS",42],["FLEETGUARD",41],["LAPT",41],["MARZU",41],["PELOIA",41],["RUBLEMAS",41],["SGARIONI",41],["SUNDOWN",41],["FIAMM",40],["LAMPADAS HALOWAY",40],["METALMATRIX",40],["PENTAGONO",40],["LAMPADAS MDV",38],["VETORE",38],["CINAP",37],["MANGOTE INTERCOOLER",37],["MOTO VISOR",37],["TABULEIRO",37],["VALVOLINE",37],["BACE",36],["CESTARI",36],["DID CORRENTES",36],["VALFLEX",36],["BORCOL",34],["CORTEC",34],["DELTA CAPAS",33],["KMC CORRENTES",33],["PDV",33],["FILTRAN",32],["BINS",31],["MASTER CUT",31],["SNAP ON - CAR 80",31],["AQUARIUS",30],["ENINCO",30],["POSITRON",30],["TECMECANIC",30],["MAGGION PNEUS",29],["BOVENAUS - MACACOS",28],["MODEPECAS",28],["RESIPECAS",28],["SANDMIX",28],["BOZZA",27],["FW3 CAPACETES",27],["HGF",27],["3M",26],["GEROBRAS",26],["LANTERNAS DIVERSAS",26],["STRIKE AUTOPARTS",26],["ERBS",25],["FREEDOM - PNEUS",25],["GIJON AUTOMOTIVOS",25],["WVR",25],["GL - LENTES E LANTERNAS",24],["TRANKAR",24],["EMEMBELT",23],["FCM",23],["HCS",23],["IMOLA",23],["QUALLYMOTOS",23],["HEAVY DUTY",21],["PEROLA",21],["VCJ MOTOS",21],["BRANIL JUNTAS",20],["TAMPAS DIVERSAS",20],["JOHN CRANE",19],["M. A. ACESSORIOS",19],["SACHS EMBREAGENS",19],["I.L.G.",18],["KAISA - FERRAGENS",18],["SUL BRASILEIRO",18],["WAYSER",18],["ENGATCAR",17],["ITA BOND-X",17],["VIBRASIL",17],["VISION ACESSORIO",17],["ARTECOLA",16],["BROSOL BOMBA OLEO",16],["MS EXTENSRO",16],["NEOLUX",16],["RAINHA DAS SETE - MOTOS",16],["TUROTEST",16],["VHIP - CINTO DE SEGURANCA",16],["DUNAX",15],["GRAZZIMETAL",15],["IMPORTADOS",15],["PADO",15],["R.F.",15],["REBELLI",15],["YUASA",15],["CARACOL",14],["COMERCIAL REDE",14],["MOLAS DIVERSAS",14],["PECAS ORIGINAIS",14],["ROUTE",14],["AVM",13],["MARLUVAS",13],["AEROFLEX",12],["CEAT",12],["ELIM,AN",12],["GRUD",12],["ICESA-PLATINADOS",12],["LUVEX",12],["BRASRODA",11],["ISAPA IMP",11],["KGD CAMARAS",11],["LCA - AUTOMOTIVA",11],["TRATTO",11],["BRASCOLA",10],["GMW",10],["MAMMOTH",10],["METALURGICA BAHIA",10],["ECKISIL - CATRACAS AUTOMATICAS",9],["GIVI - BAU",9],["JOJAFAR",9],["JOTA PLASTIC",9],["MACLUB",9],["MORCEGO",9],["THERON",9],["USIMEPS",9],["AGUA DESTILADA",8],["GODKS",8],["IDEMITSU",8],["MANDO MANCHERY",8],["MECAR",8],["SIKA  ADESIVOS E SELANTES",8],["TRW LUCAS",8],["VDO",8],["ACREVEA",7],["CHERRY",7],["ELIOSMAR - ESTOPA/FLANELA",7],["EURO",7],["FOCUS",7],["MANCAL INDUSTRIAL BUNGER",7],["MOLAS BRUSQUE",7],["FEDERAL MOGUL",6],["LUBRAX",6],["MEGABOR",6],["NUTRIEX",6],["TIRRENO FLUIDOS E ADITIVOS",6],["TOTA",6],["BIRKSON",5],["BRITE",5],["ELUMA",5],["MGL",5],["MONTANA",5],["ROBUSTEC",5],["WCR",5],["ZMT",5],["DNK",4],["IMPORTADOS - FAROIS",4],["INABRA",4],["JRM",4],["MIKROM",4],["MOBIL",4],["MSH - CAPAS PROTETORAS/ TRIANGULO",4],["SDW",4],["TAKAO",4],["TREMAG",4],["VEDATEM",4],["GBO MOTOPARTS",3],["KENTON",3],["MOTTUL",3],["PAIPE",3],["PETROLUSA",3],["PHOBUS",3],["POWER SPAN",3],["RAIOM",3],["TRIBOLUB",3],["BATERIAS NAJA",2],["CARTER",2],["DRIVE+/NEXUS",2],["EMBUS",2],["IPE",2],["JAHU",2],["JURID BENDIX",2],["ROCOL",2],["SPEED MAX",2],["SUSPENSYS - CASTERTECH",2],["VIPAL",2],["VULCAFLEX",2],["ACRILUX",1],["BACURITY COM",1],["BATISTA TAMBORES",1],["BERGSON",1],["CENTERPARTS",1],["COFAP KITS SUSPENSAO",1],["COFAP MARELLI",1],["DELLA ROSA",1],["ECLIPSE",1],["F LUNA",1],["FMK",1],["HARDT KITS",1],["JOHNSON CONTROLS",1],["LARIOS",1],["MCA/DURAMAX",1],["MERCURIO",1],["METAN",1],["PARANOA",1],["REBIBRAS",1],["VINCO FAROIS",1],["VTO",1]];
+const SEGMENTOS = [["FERRAGENS",11647],["INDL",2642],["RETENTOR",2433],["BUCHA",1811],["JUNTA",1723],["ROLAMENTO",1708],["BASE",1393],["LANTERNA",1290],["CABO FR",1119],["FREIO - GERAL",1093],["MANGOTE",998],["CAPACETE",977],["CABO ACEL",951],["LINHA GRUPO 600",905],["LEVE - TURBOGAS",816],["REP",751],["CORREIA",731],["KIT AMORT",722],["CORREIA REXON",702],["MACANETA",682],["CUBO RD",667],["INJECAO ELETRONICA",616],["ROLAMENTOS",615],["FILTRO AR - LEVE",611],["RADIADOR",608],["BIELETA",605],["MECANISMO VID ELET",575],["PISTAO C ANEL",568],["LINHA LEVE",554],["INTERRUPTOR",540],["FAROL",538],["SENSOR ABS",528],["CABO EMB",521],["DISCO FR",519],["PASTILHA FRASLE",516],["FILTRO CABINE - LEVE",512],["SILENCIOSO",506],["SENSOR DE NIVEL",505],["VALVULA",504],["CABO CX MAR",488],["BOMBA D AGUA",485],["SENSOR NIVEL COMB",480],["CARENAGEM",478],["LEVE - MOLA A GAS",460],["BARRA DIRE LAT",459],["PARAFUSO",459],["SAPATA",454],["BASE MTR",448],["DISCO FREIO",446],["CABO VEL",445],["NMB - BUCHA/COXIM SUSP",438],["NCD - CAIXA DIR MEC ASS ELETR LEVE",430],["MOLAS",429],["CORREIA POLY V",422],["ELETRICA LEVE",420],["ANEL - LEVE",412],["REPARO",412],["FILTRO AR - PESADA",408],["JUNTA TAMPAO",406],["PASTILHA FR DT",405],["PISTAO",399],["SUPORTE",392],["BOMBA COMB",390],["TENSOR E POLIA",388],["PIVO",384],["KIT EMB",365],["VALVULA TERMOST",362],["COROA PINHAO",360],["REGULADOR",360],["BOBINA IGN",359],["CILINDRO",354],["TERMINAL DIRE",342],["MANGOTE FILTRO AR",340],["MANGUEIRA FR",340],["SONDA LAMBDA",337],["FAROL BIODO",332],["FECHADURA",331],["CORREIA V",330],["FREIO HIDRAULICO",327],["AMORTECEDOR",325],["PALHETAS",325],["TENSIONADORES",320],["BB LINHA PESADA",318],["AMORT",317],["TAMPA",316],["CABO CAPO",311],["JUNTA HOMOC",307],["PASTILHA FR",306],["LAMPADA",303],["VALVULA MOTOR",302],["SENSOR",299],["SENSOR NIVEL",298],["BICO INJ",297],["REGULADOR ALT",297],["RESERV AGUA RAD",295],["FITA DUPL FACE",294],["PARALAMA",294],["SENSOR TEMP",293],["BASE AMORT",292],["JUNTA MTR",292],["IMPULSOR MTR",286],["CABOS",285],["MOLA MT",280],["CHAVE SETA",277],["ENGRENAGEM",276],["DGBB",271],["PARAFUSO RODA",271],["ESPELHO RET EXT",269],["CIL. MESTRE",267],["FILTRO COMBUSTIVEL - LEVE",267],["LINHA PESADA",266],["FILTRO COMBUSTIVEL - PESADA",265],["JUNTA MTR C RET",264],["RETROVISOR",262],["SAPATAS",261],["BOMBA OLEO",259],["POLIA",259],["CIL. RODA",249],["TERMINAL",249],["NKB - TERMINAL LEVE",248],["CORREIA MULT V",243],["PORTA ESC",237],["ESPELHO RETROV",236],["ESCAPAMENTO",233],["PISCA",233],["BIELA",229],["EMBUCHAMENTO",229],["NMB - KIT AMORTCEDOR",226],["MECANISMO VID MECAN",225],["MANETE",224],["COROA PINHAO C CORR",223],["CILINDRO DE RODA",222],["PROTETOR",222],["ESTATOR",221],["MECANISMO DIRE",220],["ABRACADEIRA",217],["TAMPA LAT",216],["FILTRO",215],["TUBO REFRIG",214],["BB LINHA LEVE",210],["PASTILHA FR TS",210],["CANO SAI MTR",208],["EIXO",208],["SENSOR ROTACAO",208],["JUNTAS",206],["BRACO LIMP",204],["NBJ - SAPATA SEM PIVO LEVE",204],["NJH - JUNTA FIXA",203],["VALVULA DESC",203],["CANO INTERMED",202],["TAMBOR FR",202],["HELICE",201],["BRONZINA CENT",200],["CARCACA",200],["BRONZINA BIELA",199],["COXIM",199],["LENTE",198],["ANEL",197],["JUNTA TAMPA",197],["INDUZIDO",196],["KIT CORREIA",196],["TRIZETA",196],["ALTERNADOR",194],["KIT REP JUNTA HOMOC",193],["CONECTOR",192],["AMORT LINHA LEVE",191],["CUBO RODA",190],["FILTRO OLEO - LEVE",190],["NKB - PIVO LEVE",189],["RETIFICADOR",189],["CIL",188],["FILTROS",186],["GUIDAO",186],["LONA LEVE FRASLE",185],["NKB - TERMINAL AXIAL LEVE",185],["TRANSMISSAO",185],["NKF - PASTILHA FREIO",184],["PESADA - SUPER",184],["CHAVE MAG",183],["NJH - KIT JUNTA HOMOCINETICA",183],["VALVULA ADM",183],["POLIA VIRAB",182],["CAMISA CILINDRO",181],["NKB - BIELETA LEVE",181],["CHAVE IGN",178],["NBJ - SAPATA COM PIVO LEVE",178],["RAIO",177],["LANTERNA TS",176],["CAPACETES",174],["MANGOTE SUP",174],["PARALAMA DT",174],["CABOS VELA",173],["PROTETOR CORREIA",171],["BOBINA",170],["MOLA ESP",170],["OLEO",169],["PORCA",169],["TENSOR",169],["CORREIA DENTADA",168],["MOTOR PARTIDA",168],["MOTOR VENTILADOR",168],["MANGOTE INF",166],["DESCONTINUADO",164],["JUNTA COLETOR",164],["JUNTA HOMOC COMP",163],["GUIA VALVULA",162],["MANOPLA",161],["SAPATA FREIO",161],["CHAVE LUZ",160],["VELA AUTO",160],["BORRACHA",159],["JUNTA MTR S RET",159],["ELETRICA PESADA",158],["MOTOR VENT",158],["PASTILHA",158],["MOTOR VENT RAD",157],["PALHETA",157],["RETIFICADOR ALT",156],["BASE CX MAR",154],["FLANGE",154],["GUIA PARA CHOQUE",153],["ILUMINACAO",153],["NKB - BARRA PESADO",153],["CORPO BORBOLETA",152],["CAVALETE",150],["FIACAO",149],["ROL RD",149],["CABO",148],["NBA - BOMBA D AGUA LEVE",147],["TAMBOR FREIO",147],["KIT SUSPENCAO",146],["LINHA 6000",143],["NJH - SEMI EIXO HOMOCINETICA",143],["DISCO EMB",142],["BOMBA DH",139],["ARO",138],["FIACAO PRINCIPAL",138],["BOIA TQ",137],["CARTER MTR",136],["COMANDO VALV",136],["MOLA",136],["TAMPA BLOCO",135],["BARRA DIRE",134],["BUCHA SAP",134],["FILTRO LUBRIFICANTE - LEVE",133],["MAPRO",133],["BAGAGEIRO",132],["SOQUETE",131],["VALVULAS",131],["LEVE - SUPER",128],["LEVE DISCOS",128],["FILTRO CAB ACD",127],["GRADE DT",126],["TAMPA RESERV D AGUA",126],["CANO INJ",125],["ENGR",125],["CORREIA MULTI V LISA",124],["ELET. REMANUFAT.",123],["IMPULSOR",123],["P&A - MOTO",123],["BLOCO OPTICO",122],["CABO EST",122],["PROTETOR CARTER",122],["BOMBA DE DIRECAO",120],["MOTOR PART",120],["LEVE KIT",119],["BOLA CAMB",118],["LUVA",118],["SEMI EIXO",118],["JUNTA HOMOCINETICA",117],["KIT REP INJ ELET",117],["VISEIRA",117],["BATERIA",116],["COMPRESSOR ACD - LEVE",116],["MANCAL",116],["BRONZINA - LEVE",114],["KIT REP",114],["LONA PESADA FRASLE",114],["PAINEL",114],["ALAVANCA",113],["CHAVE",113],["VISCOSA EMB ELETROMA",113],["RESERVATORIO AGUA",112],["NJH - TULIPA",111],["REGULAGEM FR",111],["PARA BARRO",110],["PONTEIRA P CHOQUE",110],["BOMBA",109],["TAPETE",109],["CAMISA",108],["KIT FAROL MILHA",108],["CIRCUITO LANT",107],["CONJ RABETA",107],["FILTRO OLEO - PESADA",107],["IGNICAO SEM VELAS",107],["ROL TENSOR",107],["CILINDRO EMBREAGEM",106],["BUZINA",105],["MANTAS",105],["POLIA ALUM",105],["ROL",105],["FILTRO CAMBIO AUTOMATICO - LEVE",104],["VALVULA MOTOR LP",104],["REP CX DH",103],["VOLANTE",102],["BATENTE",101],["BOR PORTA",101],["BUCHA BARRA ESTAB",101],["MANCAL E POLIAS",101],["POLIA RODA LIVRE",100],["ABA-BOMBA DAGUA",98],["FAROIS",98],["HIDROVACUO",98],["PONTEIRA",98],["VALVULA TERMOSTATICA",98],["ALCA",97],["BOMBAS D AGUA",97],["VOLTIMETRO",97],["JUNTA CARTER",96],["LONA PESADA",96],["EIXOS",95],["VARETA",95],["VIRABREQUIM",95],["ARRUELA",94],["CILINDRO MESTRE",94],["KIT TROCA COMPLETA - LEVE",94],["RELE",94],["CABECOTE",93],["CARCACA PAINEL",93],["CDI",92],["TRB",92],["BRONZINA",91],["FUSIVEL",91],["SEGMENTO",91],["ABRACADEIRA TS",90],["ANEL SINCRONIZ",90],["CONEXAO",90],["MANGOTE RESPIRO",90],["NKB - TERMINAL PESADO",90],["ROL CENT",90],["ANEL - PESADA",89],["PNEU DT",89],["TUCHO",89],["AUTOMATICO AUX",88],["INTERRUPTOR LUZ RE",87],["NJH - TRIZETA",87],["BUCHA DIVERSAS",86],["FILTRO COMBUSTIVEL - VUC/PICK-UP/COML",86],["PNEU TS",86],["ATUADOR HD EMB",85],["KIT ENGRENAGEM",85],["KIT ESTAB",85],["REP. CIL. RODA",85],["FILTRO AR",83],["PASTILHA FR LEVE",83],["PATIN",83],["COIFA",82],["DIFUSOR ACD",82],["DTH-J.HOMOC.SPICER",82],["TAMPA TANQUE COMB",82],["CABOS DE IGNICAO",81],["CAPA",81],["COMPRESSOR",80],["CORREIA TORQUE FLEX",79],["TURBINAS",79],["BATEDOR",78],["JUNTA HOMOC PONTA",78],["LEVE - SPA",78],["TAMPA OLEO MTR",78],["CAMARA AR",77],["REP. CIL. MESTRE",77],["BOMBA COMBUSTIVEL",76],["KITS LINHA PESADA",76],["MOTOR",76],["RABETA",76],["JUMELO",75],["PEDAL",75],["CABOS  VELAS",74],["KIT CORRENTE DIST",74],["CANO TERM",72],["EMB",72],["ENGATE REBOQUE",72],["PEDALEIRA",72],["ROTOR",72],["SENSOR PRES MAP",72],["TULIPA TRIPOIDE",72],["UTILITARIOS",72],["ALAVANCA CX MAR",71],["ESCAPE",71],["GARFO",71],["MANGUEIRA LEVANTA CAB",71],["ADESIVO",70],["APB-KIT.REP.J.HOMOC.",70],["CABECOTE MTR",70],["CATALISADOR",70],["LEVE ATUADORES HID. SACHS",70],["REFLETOR PARACHOQUE",70],["SENSOR VEL",70],["ATUADOR",69],["CARBURADOR",69],["CATRACA",69],["DIFUSOR AR",69],["NKF - SAPATA FREIO",69],["POLIA FERRO",69],["REFIL RET METALIZADO",69],["CALCO",68],["EIXO SECUNDARIO",68],["LUBRIFICANTE",68],["MANGUEIRA DH",68],["PIVO INF",68],["TAMPA VALV TERMOST",68],["CIL. EMBREAGEM",67],["DTH-J.HOMOC ALBARUS",67],["ESCOVA MTR",67],["FILTRO LUBRIFICANTE - PESADA",67],["LEVE CILINDRO DE RODA",67],["RESISTENCIA VENTOINHA",67],["TAPETE STRATUS",67],["TURBINA",67],["VELA IGN",67],["CORREIA * POLI V",66],["PEDAL CAMB",66],["QUIMATIC",66],["SAPATA C LONA",66],["BUCHA MTR",65],["CIL MT FR",65],["COMANDO VALVULA",65],["CONJ PARAFUSO",65],["CUBO",65],["CUBO DE RODA",65],["TAMPA BOMBA COMB",65],["TENSOR CORREIA",65],["CRUZETA",64],["RELE PISCA",64],["INTERRUPTOR FR",63],["LAMPADAS",63],["TAMPA MODULO BOMBA",63],["CABO BATERIA",62],["CONJ TRAVAS",62],["GRAXA",62],["PISTON LINHA GERAL",62],["ROL TENSOR CORREIA",62],["BALANCIM",61],["BARRAMENTO",61],["BOIA TANQUE",61],["ESPELHO",61],["MEDIDOR NIVEL COMB",61],["PINHAO",61],["RELE AUX",61],["REP PINCA",61],["RESISTENCIA MOTOR",61],["SELO MECANICO",61],["VELA AUTO JG 4",61],["WIG-FILTRO AR",61],["COLETOR ADM",60],["DIAFRAGMA",60],["KIT COIFA",60],["LENTE PISCA",60],["FILTRO BICO INJ",59],["KIT BARRA ESTAB",59],["LONA FR",59],["MANGOTE RESERV",59],["MOLA 2A",59],["SENSOR DETONACAO",59],["ADITIVO",58],["AMORT CAB",58],["BUCHA MOLA",58],["FILTRO CABINE - PESADA",58],["HELICE C VISCOSA",58],["MOTOR LIMPADOR PARABRISA",58],["TAMPA MOD BOMBA",58],["TERMINAIS DIRECAO",58],["VALVULA RAD",58],["DIVERSOS",57],["FILTRO AR - VUC/PICK-UP/COML",57],["PESADO KIT",57],["PESTANA",57],["PINO",57],["TANQUE COMBUSTIVEL",57],["CABECA ALAV CAMB",56],["CAPAS BANCO",56],["NPM - KIT COROA PINHAO CORRENTE",56],["CACHIMBO VELA",55],["CAIXA SATEL COMP",55],["POLIA ALT",55],["TAMPA RADIADOR",55],["ABRACADEIRA DT",54],["ANTI CHAMA",54],["BOIA TUBULAR",54],["CORREIAS",54],["LAMPADA BIODO",54],["MOLA ESPIRAL",54],["P&A LINHA PESADA",54],["PILLOW BLOCK",54],["REP PISTAO",54],["RETENTORES",54],["VALVULA ADMISSAO - MOTO",54],["AMORTECEDORES",53],["COIFA CAMB",53],["MANCAIS INDL",53],["NBO - BOMBA OLEO LEVE",53],["VELA MOTO",53],["CABO PORTA",52],["CONJ PARAF",52],["FAROL AUX",52],["PCMO SINTETICO/SEMI",52],["REGULADOR PRESSAO",52],["REP CENT SAP",52],["SENSOR PRES ABSOLUTA",52],["ANEL SINC",51],["BOBINA CAMPO MTR",51],["BUCHAS",51],["CAIXA DE DIRECAO",51],["INDUZIDO MTR",51],["INTERRUPTOR PORTA",51],["ROL ESFERAS",51],["SINCRONIZ",51],["BIELA - MOTO",50],["GARFO EMB",50],["PEDAL FR",50],["SENSOR FASE",50],["ALAVANCA FREIO MAO",49],["CIL MT EMB",49],["ESCAPAMENTOS",49],["JUNTA DESLI",49],["JUNTA MTR SUP",49],["LANTERNA PLACA",49],["LENTE FAROL",49],["TRAVA",49],["CAIXA FUSIVEIS",48],["ESPELHO FR",48],["GUARNICAO",48],["KIT REP JUNTA",48],["MANGUEIRA",48],["MANOPLA SILICONE",48],["SUPORTE PEDAL",48],["TUBO INT",48],["CAPA BANCO",47],["FILTRO CAMBIO - LEVE",47],["LANTERNA DT",47],["TUBO EXT",47],["VARAO FR",47],["ESTRIBO",46],["FECHO",46],["REPAROS",46],["ACESSORIOS",45],["BICO INJETOR",45],["BOR PARAB",45],["CHAVE SETA C LIMP",45],["CORRENTE",45],["ENGR VELOC",45],["ESTATOR COMP",45],["LEVE CILINDRO MESTRE",45],["PARAFUSO CENT",45],["PEDAL CAMBIO",45],["REP PINCA COMP",45],["RETENTOR HASTE VALV",45],["COMPRESSOR CVC",44],["CORREIA COMANDO",44],["ELETRONICS",44],["GRUPO A",44],["LAMPADA 12V",44],["LAMPADA LED",44],["PORTA ESCOVA",44],["QUICK CONECTOR",44],["BOMBA LAVADOR PARAB",43],["BRACO",43],["CAPAS DE CHUVA",43],["ELASTOMEROS",43],["INTERRUPTOR PRESSAO OLEO",43],["KIT COROA PINHAO",43],["PESCADOR BOMBA OLEO",43],["PIVO SUP",43],["PONTA EIXO",43],["PRISIONEIRO",43],["RELES DIVERSOS",43],["ROL EMB LINHA PESADA",43],["SUPORTE MTR",43],["BUCHA FIXACAO",42],["EIXO PRIMAR",42],["FEIXE MOLAS",42],["GRAXA INDL",42],["INDUZIDO MTR PART",42],["KIT BARRA ESTA",42],["LIXA",42],["PINCA FR",42],["QUEBRA SOL",42],["REP. PINCA DT",42],["SENSOR IN.ELETRONICA",42],["COMUTADOR IGN",41],["INTERCOOLER",41],["LAMPADA AUTO",41],["MANICOTO",41],["MOLA PAST",41],["PNEU",41],["PRE FILTRO",41],["SEDE VALVULA",41],["SERVO",41],["WIG-FILTRO LUBRIF.",41],["ABRACADEIRAS SEM FIM",40],["ARO FAROL",40],["COMUTADOR",40],["CONDENSADOR",40],["CORREIA * V",40],["CUBO EMB",40],["NJH - CRUZETA",40],["SANFONA BENGALA",40],["TUCHO VALVULA",40],["VELOCIMETRO",40],[" LAMPADA",40],["BUJAO CARTER",39],["EMBUCHAMENTO C ROL",39],["FILTRO LUB",39],["JUNTA TAMPA SUP VALV",39],["BANCO",38],["CALHA POR",38],["CAME",38],["CORPO",38],["DCC-CRUZETAS SPICER",38],["EMBREAGEM",38],["ENTRADA AR",38],["NBA - BOMBA D AGUA PESADA",38],["REBITE",38],["ACABAMENTO P LAMA",37],["ARVORE COMANDO",37],["BORRACHAS",37],["CABECOTE - PESADA",37],["CIL IGN",37],["DISCO",37],["FILTRO HIDRAULICO - PESADA",37],["KIT REP DH",37],["SAPATA FR",37],["BICO",36],["CHICOTE SENSOR",36],["IGNICAO",36],["LEVE TAMBORES",36],["ROTOR ALT",36],["TINTA SPRAY",36],["ABA TANQUE",35],["ACIONADOR",35],["CINTA",35],["COROA",35],["DCC-FLANGES",35],["FILTRO OLEO - VUC/PICK-UP/COML",35],["GRUPO B",35],["INTERRUPTOR PRES OLE",35],["JUNTA TAMPA VALV",35],["LEVE FREIOS GERAL",35],["PORCAS",35],["PROTETOR CORREIA KIT",35],["RELE PARTIDA",35],["TAMPA VALV",35],["BALANCA",34],["CHICOTE BICO INJ",34],["CORREIA HY T",34],["ENGR PLAN",34],["ENGRENAGEM VIR.",34],["INTERRUPTOR LUZ FREIO",34],["MANGOTE RAD",34],["NJH - JUNTA DESLIZANTE",34],["PESADA - CABINE",34],["PINGADEIRA",34],["PROTETOR MAO",34],["REGULADOR RETIFICADOR",34],["BOR DIVERSAS",33],["FILTRO AR - MOTO",33],["PAINEL COMP",33],["PLACA PARTIDA",33],["ARRUELA ENCOSTO",32],["CHICOTE INSTALACAO",32],["CONJ ATUADOR",32],["CORREIA TORQUE TEAM",32],["CORREIAS AGRICOLAS",32],["CORRENTES",32],["EIXO RD",32],["JUNTA TAMPA DIST",32],["LUVA EIXO PILO",32],["MANCAL MTR PART",32],["RESERVATORIO FLUIDO HD DIRE",32],["RESERVATORIOS",32],["ROLETE",32],["ABA-REP.BOMBA DAGUA",31],["CAR 80",31],["DCC-LUVAS TRANSM.",31],["DIL-COROA PINHAO",31],["JUNTA CX MAR",31],["NCD - CAIXA DIRECAO HIDR LEVE",31],["PESADO DISCO",31],["APARABARRO",30],["BAU",30],["BOLSA PNEUMATICA",30],["COLETOR AR",30],["CUBO FR",30],["GUARNICAO BOMB COMB",30],["GUIA CORRENTE COMAND",30],["HASTE",30],["KIT CAMISA PISTAO AN",30],["KIT TENSOR CORREIA",30],["MOLA SAP",30],["NKB - BARRA LEVE",30],["OLEO TRANSMISSAO MINERAL",30],["PARTE ELET",30],["RETENTOR TS",30],["BUCHA DESMONTAGEM",29],["CABO ACEL MAX",29],["CABO VELA",29],["CAPAS",29],["CHAVE RD",29],["DCC-GARFOS",29],["DIODO",29],["FILTRO AR - MOTOS",29],["FIO",29],["FLUIDO",29],["GUIA",29],["KIT TRANSM",29],["KITS",29],["MESA INF",29],["MESA SUP",29],["PEDAL PARTIDA",29],["PESADO PLATO",29],["VELA AQUECEDORA",29],["ALARME",28],["BG LINHA PESADA",28],["BUCHA BRACO",28],["CILINDRO EXTERNO",28],["COIFA CX DIRE",28],["ENGRENAGENS",28],["FLANGE CX MAR",28],["KIT JUNTA",28],["NCD - CAIXA DIRECAO MEC LEVE",28],["OLEO INDUSTRIAL",28],["PINO MOLA",28],["RESIST VENTOINHA",28],["TAMPA RESERV OLEO",28],["TUBO",28],["ARVORE COMAN",27],["CABO FREIO",27],["COLMEIA",27],["COMANDO VALV KIT",27],["CORRENTE COMANDO",27],["COXIM SAP",27],["FILTRO SISTEMA HIDRAULICO - PESADA",27],["KIT BUCHA",27],["LAMPADA PESADA",27],["MANGOTE BOMBA D AGUA",27],["MOLDURA",27],["PLATO",27],["RESERV RAD",27],["TRAVA DIRECAO",27],["ANEL VEDACAO",26],["BASE LIMITADOR",26],["BRACO FR",26],["COMPONENTES",26],["CVL-SINTETICO/SEMI",26],["DCC-JUNTA UNIVERSAL",26],["DOBRADICA",26],["FRICCAO",26],["KIT REP CAMBIO",26],["MACACO",26],["MANGOTE AQUEC INT",26],["MANGOTE INTERCOOLER",26],["PASTILHA LONAFLEX",26],["PORCA MOD COMB",26],["REP TRAMB",26],["SENSOR TEMPERATURA",26],["SENSOR VEL C CHICOTE",26],["SOLUCAO BAT",26],["TAMPA TANQUE",26],["TAMPA TQ",26],["ABC-BOMBA COMBUSTIVE",25],["ACBB",25],["ARVORE",25],["ATUADOR HD",25],["BRACO SETOR",25],["BROCA",25],["BUCHA SAPATA",25],["FUSIVEL MINI",25],["INTERRUPTOR LUZ",25],["KIT CAMISA",25],["KT KMP",25],["MOLA ESPIRAL*",25],["PNEUS",25],["RAIO RD",25],["REP DIVERSOS",25],["RESERVATORIO",25],["RETENTOR TS VOL",25],["SUPORTE BARRA",25],["TAMPA RESERV GAS",25],["BUCHA EIXO",24],["CINTA AIRBAG",24],["COPO SEDIMENTADOR - PESADA",24],["DCC-CRUZETAS ALBARUS",24],["FILTRO CABINE - VUC/PICK-UP/COML",24],["GUARDA PO",24],["JUNCAO BICO INJ",24],["JUNTA COL",24],["KIT CORRENTE",24],["KIT TROCA COMPLETA - VUC/PICK-UP/COML",24],["LENTES ESPELHO",24],["LEVE - DIRECAO",24],["LEVE MANGUEIRA FR",24],["MANCAL APOIO",24],["MANGOTE TUBO",24],["MOLA GARFO",24],["PARALAMA TS",24],["PROTETOR ESCAP",24],["REP ALAV CX MAR",24],["REP CENT C MOLA",24],["RETENTOR DT",24],["SERVOFREIO",24],["ARRUELA DIF",23],["BATENTE AMORT",23],["BB LINHA IMPORTADA",23],["BOMBA LAVADOR",23],["CARBURACAO",23],["CHAVE COMUT",23],["CHAVE MAG MTR PART",23],["COLETOR",23],["COLUNA DIRE",23],["CONJUNTO TRAVA",23],["DCC-PONTEIRA TRANSM.",23],["DTH-J.DESLIZ ALBARUS",23],["EIXO COMANDO",23],["FILTRO COMB",23],["JG CX DIRE",23],["LUVA PINHAO",23],["OLEO SINTETICO LEVE",23],["PROTETOR CORRENTE",23],["REFIL RET C BASE",23],["ROL EMB LINHA LEVE",23],["SUPORTE VID",23],["TELA P CHOQUE",23],["TOMADA ALIMENTACAO",23],["ALAVANCA CX MARCHA",22],["BALANCA SUSP",22],["BOMBA FREIO",22],["CABO ABERTURA PORTA",22],["CAIXA SATEL VAZIA",22],["CAMBIO COMP",22],["CAPA SINC",22],["CHAVE LIMPADOR",22],["COLETOR ADM/DESC",22],["CONJ. BY PASS",22],["CVL - MINERAL",22],["EIXO PEDAL",22],["ENGR PART EMB",22],["FLAUTA BICOS INJ",22],["GRUPO C",22],["INTERRUPTOR PRES OLEO",22],["JG JUNTA",22],["KIT",22],["KIT REP RODA",22],["MANCAL FLANGE",22],["MANGOTE AR",22],["RADIADOR OLEO",22],["REP. CIL. EMBREAGEM",22],["SENSOR ESTACIONAMENTO",22],["SILICONE",22],["VALVULA EQUALIZADORA",22],["VELA",22],["ALGEMA",21],["BALANCIM ROLETADO",21],["BUZINA CARACOL",21],["CHICOTE REP",21],["CILINDRO INTERNO",21],["DCC-LUVA PINHÇO",21],["DIL-CAIXA SATELITE",21],["ENGR SATEL",21],["JG JUNTA COMPLETO",21],["KIT C/ BOMBA D AGUA",21],["KIT PISTAO",21],["MANGOTE ADM",21],["NPM - TUBO INTERNO",21],["PESADA - TURBOGAS",21],["PESADO CILINDRO DE EMBREAGEM",21],["PROTETOR CALCADOS",21],["RESFRIADOR OLEO",21],["SENSOR POSICAO PEDAL",21],["TAMPA DIST",21],["TENSOR CORRENTE",21],["ACENDEDOR DE CIGARRO",20],["ANTENA",20],["BUJAO",20],["BUZINAS",20],["CABO MOTOR PART",20],["CABO TAMP",20],["CAVALETE LAT",20],["CIL. DE RODA",20],["CILINDRO FREIO",20],["COBERTURA GARFO",20],["CONDUTOR",20],["CONE SINCRONIZ",20],["CONJ ESPELHO",20],["CORRENTE COMAN",20],["EMBUCHAMENTO COMP",20],["ESPELHO RETROVISOR",20],["ESPUMA",20],["INDUSTRIAL",20],["INTERRUPTOR VID ELET",20],["JUNTA CARB",20],["KIT EMB COMPL",20],["KIT MOTOR - MOTO",20],["MOLA MT PARABOLICA",20],["NBA - JOGO REP BOMBA D AGUA",20],["NUMBER PLATE",20],["PONTE RETIFICADORA",20],["REP COMPRES",20],["RODA",20],["RODA ALUMINIO",20],["SENSOR ELETRICO",20],["TAPETE MARESIA",20],["ALCA TS",19],["BOR VIGIA",19],["CABO VEL TACOGRAFO",19],["CHAVE VIDRO ELETRICO",19],["CUBO RD C ROL",19],["EC LINHA PESADA",19],["ELASTICO",19],["ENGR PLAN MTR PART",19],["ESPELHO RET EXT S CONTROLE",19],["FLEXIVEL FR",19],["GUIA CORRENTE",19],["GUIDÃO",19],["JUNTA CAB",19],["JUNTA TAMPA LAT VALV",19],["KIT CONECTOR SONDA",19],["LONA",19],["MARCADOR DUPLO",19],["MODULO IGN",19],["POLIA BOMB HIDRAU",19],["RETENTOR COMAN VALV",19],["ROLDANA",19],["TORCAL PLAST CRISTAL",19],["VALVULA RADIADOR",19],["WIG-FILTRO COMBUST.",19],["ATUADOR EMB",18],["ATUADOR MARCHA LENTA",18],["BASE CAB",18],["BOBINA PULSO",18],["BOR POR MALA",18],["CIL AUX EMB",18],["CONJ ENGRENAGEM",18],["CUBO SINCRONIZ",18],["CUICA FR",18],["DEEFLETOR",18],["DISCOS",18],["ESTICADOR",18],["HIDRAULICO",18],["KITS VW/FORD",18],["LAMPADA MOTO",18],["MESA GARFO",18],["PORTA CORRENTE",18],["REP CABECOTE",18],["REP SECADOR AR",18],["RESISTENCIA",18],["TAMBOR FR S CUBO",18],["TAMPA COMAN VALV",18],["VARETA TUCHO",18],["ACIONADOR TENSOR",17],["ADAPTADOR",17],["BRACO DIRECAO",17],["BUCHA ESTRIADA",17],["CABO EMB MAX",17],["CHICOTES",17],["CIL COMBINADO",17],["COIFA CX DIRECAO",17],["CONTRA EIXO",17],["CX DIREÇÃO",17],["EMBREAGEM COMPL",17],["GRAXA LITIO",17],["KIT MANGOTE RADIADOR",17],["KIT VALVULA TERMOST",17],["MANGUEIRA PVC",17],["PLATO EMB",17],["PORCA SEXTAVADA",17],["RELE TEMPORIZADOR",17],["RETENTOR DT POL",17],["ROL VIRAB",17],["SUPORTE PARALAMA",17],["VELAS",17],["BARRA ESTAB",16],["BATEDOR MOLA",16],["BOMB COMB",16],["BOMBA TRANSFERENCIA",16],["CABO AFOGADOR",16],["CABO FR MAO",16],["CADEADO",16],["CHAVE ING",16],["CHAVE LIMP PARAB",16],["CORRENTE TRANSMISSAO",16],["DISCO CORTE",16],["ELETRODOS",16],["ESPELHO RET INT",16],["ESTICADOR CORRENTE",16],["HORIMETRO",16],["JUNTA DIF",16],["KIT REP DIF",16],["LIMITADOR",16],["MEDIDOR NIVEL",16],["MESA",16],["NPM - PASTILHA FR",16],["PESADO FREIOS GERAL",16],["PORTA FUSIVEL",16],["REP CARB",16],["RESERVATORIO OLEO",16],["RETORNO CHAVE SETA",16],["SERVO EMB",16],["SIRENE",16],["SUPORTE FAROL",16],["TAMPAO POR MALA",16],["VALV SOLENOIDE",16],["BALANCIM VALV",15],["BOMBA VACUO",15],["BUCHA TUCHO CX",15],["CALIPER FR",15],["CAMBIO",15],["CAPA CORRENTE",15],["CARCACA TERMOST",15],["CORREIA V DENT",15],["CREMALHEIRA",15],["ESCOVA",15],["ESPACADOR CUBO",15],["EVAPORADOR",15],["FEIXE MOLA",15],["FIXTUR LASER",15],["GRAXEIRO",15],["KIT CIL MTR",15],["KIT CORRENTES",15],["KIT VEDACAO",15],["MOLA 3A",15],["NRB",15],["OLEO MINERAL PESADO",15],["OUTROS",15],["PATIN FR",15],["PINO MANGA EIXO",15],["REGULADOR PRES",15],["REGULAGEM",15],["RELE LIMP PARAB",15],["SENSOR HIBRIDO",15],["SEPARADOR",15],["TAMPA OLEO",15],["TAMPA SUP",15],["TUBO CORRUGADO",15],["TUBO REFRIGERACAO",15],["TUDO FLEXIVEL",15],["VALVULA EGR",15],["VOLANTE MTR",15],[" REFLETOR",15],["ANEL BICO INJ",14],["BOR AMORT",14],["BUCHA QUARDO MTR",14],["CABO VEL MAX",14],["CABO VELOC",14],["CAIXA SATEL",14],["CAVALETE CENT",14],["CHICOTE FAROL",14],["CONJ JUNTA ELAST",14],["DCC-TERMINAL",14],["DISCO EMBREAGEM",14],["ESCOVA ALT",14],["ESTICADOR CORR",14],["FAROL BLOCO",14],["FILTRO SEDIMENTADOR - PESADA",14],["GUIA DESLIZANTE",14],["JUNTA DESLIZANTE",14],["JUNTA SAIDA DESC",14],["KIT CONECTOR C TERM",14],["LANTERNA PISCA",14],["PEDAL FREIO",14],["REP PORTA ESCOVA",14],["ROL EMB C CUBO",14],["SAPATA DT",14],["SECADOR AR",14],["SENSOR POSICAO BORB",14],["SILENCIOSO TS",14],["SUK VW/FORD",14],["TAMPA CATRACA",14],["TERMINAL BARRA ESTAB",14],["TINTA",14],["TORCAL LONADO",14],["VALVULAS - S&S",14],[" PLUG",14],["ATUADOR MAR LENTA",13],["BATEDOR SUSP",13],["BIELA - LEVE",13],["BORRACHAS DIVERSAS",13],["CABO AFOG",13],["CABO MAR LEN",13],["CABO MTR PART",13],["CACHIMBO",13],["CALCO MOLA",13],["CALOTINHA",13],["CJ. COL. S/FIM",13],["CONDENSADOR - LEVE",13],["COPO ACRILICO - PESADA",13],["CORREIA 3V DENTADA",13],["CUPULA",13],["DISCO SEPARADOR EMB",13],["EIXO ENGR",13],["EIXO ENTAL",13],["ENGRENAGEM EMB",13],["ESPELHO RET EXT C CONTROLE",13],["GARRA",13],["GRAXA CHASSIS CA2",13],["INTERRUPTOR COLUNA",13],["KIT ROL",13],["KITS MWM",13],["LANTERNA TETO",13],["MANGOTE COLETOR",13],["MANGOTE VALV",13],["POLIA BOMBA D AGUA",13],["PROT SLIDER",13],["RABICHO MANGOTE",13],["RELE INJ ELET",13],["REP REG AUTOM",13],["REP VALV RELE",13],["RETENTOR CX MAR",13],["ROLAMENTOS CONICOS",13],["ROLDANA ACEL",13],["SAPATA TS",13],["SENSOR MASSA MAF",13],["SENSOR VEL S CHICOTE",13],["TAMPAS",13],["TRAVA ROSCA",13],["ALAVANCA FR MAO",12],["ARO CROMADO",12],["BASE DIVERSAS",12],["BLOCO",12],["BOTAS",12],["CAIXA DIRECAO",12],["CHAVE GERAL",12],["CIL MT",12],["DTH-J.DESL.SPICER",12],["DTH-TRIZETAS NAKATA",12],["ENGR VELOCIMETRO",12],["ESPACADOR",12],["GRADE ABAIXO PARAB",12],["JUNTA MTR CAB",12],["KIT CABO",12],["KIT TIRANTE",12],["LAMPADA INOVATIVAS",12],["MANCAL TENSOR",12],["MULTI V LISA",12],["NBJ - JUNTA",12],["OUTROS FILTROS - PESADA",12],["PESADA - MOLA A GAS",12],["PINO SAT",12],["PORTINHOLA",12],["PUXADOR CAPO",12],["REP ENGR PLAN",12],["REP VEDACAO",12],["SEDE VALV",12],["SENSOR POS BORBOLETA",12],["SENSOR POSICAO BORBO",12],["SERVO FR",12],["SUPORTE ESCOVA",12],["TANQUE EXPANSAO",12],["TOP KIT",12],["TUBO BOMBA D AGUA",12],["ANEL CAMISA",11],["APB-ROLAMENTO CENTRO",11],["ARO RD",11],["BATENTE E COIFA AMORT",11],["BOTAO",11],["BOTAO CAPACETE",11],["CABECA ALAV",11],["CABO FR MAX",11],["CABO LICACAO",11],["CABO SISTEMA",11],["CABO TAMPA TS",11],["CAMARA RA",11],["CATRACA FR",11],["CHICOTE",11],["CINTA ARO",11],["COMPONENTS",11],["CONE",11],["COPO FILTRO",11],["DCC-SEMI EIXO",11],["ENGATE",11],["ESTRIBOR MACICO",11],["FILTRO SECADOR - PESADA",11],["FLAP",11],["GUIA GRAMPO",11],["ILHO",11],["LEVE DISCO",11],["MACANETA INT",11],["MANCAL ALT L ACION",11],["MANGUEIRA EMB",11],["NBC - BOMBA COMB LEVE",11],["P&A IMPORTADO",11],["PESADO AMORTECEDORES",11],["PESADO ATUADORES HID. SACHS",11],["PESADO DISCOS",11],["PINHAO CORR",11],["PRESILHA",11],["PROTETOR GUIDAO",11],["REP VALV PROTECAO",11],["ROL EMB",11],["SENSOR BORBOLETA",11],["SERVO EMBREAGEM",11],["SUK LINHA PESADA",11],["TERMINAL BATERIA",11],["TERMINAL INST",11],["TORNEIRAS",11],["TRAVA VEL",11],["VEDADOR",11],["ACCESSORIES & HOUSIN",10],["ARANHA",10],["BOLSA AMORT",10],["BOMBA GAS ALC",10],["BRACO AUX Z",10],["BRACO TENSOR",10],["BUCHA SUSP",10],["CABO ACEL CX BOMBA",10],["CABO MAR LENT",10],["CANALETA",10],["CARCACA FAROL",10],["CHAVE LIMP",10],["CHAVE LUZ EMERGENCIA",10],["CHICOTE MODULO IGN",10],["CHUPETA BATERIA",10],["CIL RD",10],["COBERTURA COLUNA",10],["CONDUTOR AR",10],["CONJ JUNTA",10],["CX DIRE",10],["DCC-COLUNA DIRE¿ÇO",10],["DCC-PONTEIRA TRANSM",10],["EIXO COMAN",10],["EMB COMP",10],["ENGRENAGEM COMANDO",10],["ENGRENAGEM PLAN",10],["ENGRENAGEM VELOC",10],["FILTRO HD",10],["FILTRO LUB - MOTO",10],["FILTRO OLEO",10],["FLANGE BOMBA",10],["FUSIVEL ENC",10],["GAXETA DESC",10],["GMW",10],["INTERRUPTOR EMBREAGEM",10],["JUNTA SAI DESC",10],["KIT COIFA CX DIRE",10],["KIT TENSOR/COR/ENGR.",10],["LAMPADA 24V",10],["LEVE PLATO",10],["MANGOTE D AGUA",10],["MANGOTE RESERV AGUA",10],["MANGUEIRA BORRACHA",10],["MCO",10],["MCO MOTO",10],["MECANISMO",10],["MOLA APOIO",10],["NPM - COROA PINHAO",10],["PATIN(LONA)",10],["PESADO CILINDRO DE RODA",10],["PINO GUIA",10],["PINO SATEL",10],["PRIME ATIVADOR",10],["REDE ELASTICA",10],["RELE AUX MINI",10],["RELE AUX MTR PART",10],["RELE BOMBA ELET",10],["REP VALVULA",10],["RODAO",10],["ROTOR DISTRIBUIDOR",10],["SEALS",10],["SELANTE",10],["SENSOR AR COND",10],["TAMPA ALAV",10],["TAMPA MODULO",10],["TAMPA RESERV LIMP PARAB",10],["TIRANTE EXT",10],["VALVULA VVT",10],["VELAS AQUECEDORAS",10],["VISCOSA C HELICE",10],["ZARREF",10],[" POLIA",10],["ABRAC",9],["ABRACADEIRA U DESC",9],["ALONGADOR",9],["AMORT LINHA RANCHO",9],["ANTENA RADIO",9],["ARRUELA TRAVA",9],["BALANCA SUSP TS",9],["BASE CABINE",9],["BATENTE DIVERSOS",9],["BOMBA VACUO FR",9],["BUZINA BIBI",9],["CABECOTE COMPRES",9],["CABO ESTRANGULADOR",9],["CABO TOMADA",9],["CANO EXTENSAO",9],["CAVALETE D AGUA",9],["CHAVETA",9],["CHICOTE SOQUETE",9],["CORREIA 5V DENT/LISA",9],["CORREIA DUPL",9],["CRUZETA DIF",9],["DIL-KIT REP DIFERENC",9],["DIL-RETENTOR",9],["DIVERSOS - S&S",9],["EC LINHA LEVE",9],["EIXO PRIMARIO",9],["ELEMENTO",9],["ENGR PART",9],["FILTRO OLEO - MOTOS",9],["GAXETA",9],["INTERRUPTOR TRANSF",9],["JUNTA CX MAR COMP",9],["JUNTAS EM GERAL",9],["KIT CAPA CONE",9],["KIT ENGR",9],["KIT ROLAMENTO",9],["LAMINA",9],["LAMPADA TIPO FUSIVEL",9],["LEVE CILINDRO DE EMBREAGEM",9],["MANGOTE RETO",9],["MANGOTE RETORNO AQUE",9],["MANOPLA FECHADA",9],["NKB - BRACO PITMAN E AUXILIAR LEVE",9],["PARAFUSO TRAVA",9],["PLANETARIA",9],["PORTA ESC MTR",9],["PRATO",9],["PROTETOR ESCAPE",9],["QUEBRA VENTO",9],["RADIO",9],["REP DIF",9],["REP PINO GUIA",9],["REP SINCRONIZ",9],["SERRA COPO",9],["TORCAL",9],["VELAS DE IGNICAO",9],["ABRACADEIRA NYLON BRANCA",8],["ABRACADEIRA NYLON PRETA",8],["ACESSORIOS DISPOSITIVOS DOSAGEM LUB",8],["ADESIVO ANAEROBICO",8],["ANEL BOBINA",8],["ANEL ESCAP",8],["ARANHA TRAVA",8],["BASE CX",8],["BRACO AUX",8],["BUCHA AMORT",8],["CABO BAT",8],["CAIXA DIRE",8],["CALCO U SUSPENSAO",8],["CAVALETES",8],["CHICOTE BOMBA",8],["CHICOTE SONDA",8],["CIL TRANSF",8],["CONJ CARCACA",8],["CORDOALHA",8],["CORREIA SCOOTER",8],["DIL-KIT REP CX SAT",8],["DVS. INTEGRAL",8],["ENGR PLANETARIA",8],["ESTRIBO CENT",8],["FAIXAS REFLEXIVAS",8],["FITA ISOLANTE",8],["FIXACAO CIL",8],["FUSIVEL MINI SP",8],["GANCHO CARROCERIA",8],["GUARDA PO MANETE",8],["INDUZIDO MOTOR PARTIDA",8],["JUNTA SEMI EIXO",8],["KIT BARRA EST",8],["KIT CIL",8],["LIMPA MAO",8],["MANCAL C ROL",8],["MANGOTE BOCAL TQ COMB",8],["MANGOTE ENT",8],["NBC - BOMBA COMB PESADA",8],["NPM - AMORTECEDOR MOTO MONOSHOCK",8],["PATINS FR",8],["PCMO - MINERAL",8],["PESADO MANGUEIRA FR",8],["PESO GUIDAO",8],["PINO PORTA",8],["PINO SAP",8],["PORCA PINHAO",8],["PORCA SEMI EIXO",8],["REP ALAV",8],["REP VALV FR SERV",8],["REP VALV FREIO MAO",8],["ROLAMENTO LEVE",8],["SENSOR HALL",8],["SRB",8],["SUBFIACAO",8],["SUPORT AMORT",8],["TAMPA VALVULA TERM",8],["TIRANTE",8],["TORCAL DIVERSOS",8],["TRAMB COMP",8],["VALVULA FR",8],["ACOPLAMENTO",7],["AGULHA BOIA",7],["AMORT LINHA PESADA",7],["ANEL C JUNTA",7],["ANEL SINCRONIZADOR",7],["BANDEJAS/SAPATAS",7],["BASE TRANSM",7],["BATEDOR DIVERSOS",7],["BATENTE MOLA",7],["BG LINHA LEVE",7],["BICOS INJETORES",7],["BLOQUEADOR IGN",7],["BOMBA COMB CONJ",7],["BOR ESTRIBO",7],["BORRACHA JUMELO",7],["BOTAO CAP",7],["BUCHA BARRA ESTABIL.",7],["CABO RED",7],["CAPA MANETE",7],["CARRETAO",7],["CHAVE L",7],["CHAVE SACA",7],["CHICOTE INJ ELET",7],["CHICOTE RESISTENCIA",7],["CILINDRO AUXILIAR",7],["CINTO SEGUR TRANSV",7],["CONE ACOPL",7],["CONEXAO AGUA BLOCO",7],["CONJ FILTRO",7],["CORPO INJ",7],["CORREIA FRACIONARIA",7],["CORREIA LISA",7],["CUBO PLATO EMBREAGEM",7],["CUPULA ALAV",7],["CURVA MTR",7],["DCC-COLUNA DIREÇÃO",7],["DIL-KIT ROL",7],["DUREPOX-LIQUIDO",7],["EIXO BALANCIM",7],["ELETROBOMBA",7],["ENGR SATELITE",7],["ENGR SOLAR",7],["FAROL ASSIMET",7],["FERAMENTAS",7],["FILTRO AR - AGRICOLA",7],["FILTRO COMB - MOTO",7],["FLANGE FIXACAO",7],["GARFO MTR PART",7],["GARGALO OLEO",7],["JG JUNTA COMP",7],["KIT BARRA DIRE C GUARDA PO",7],["KIT CALCO",7],["KIT CALOTA",7],["KIT FILTRO AR P/S - PESADA",7],["KIT HOMOC",7],["KIT MTR",7],["KIT REP CX MAR",7],["KIT REP INJ",7],["KIT TRANSMISSAO",7],["KIT VALV",7],["KIT. CARBURADOR",7],["LUZ TETO",7],["MANGOTE COMPRESSOR",7],["MANGOTE TANQUE",7],["MEDIDOR FLUXO AR",7],["MOLA CAVALETE",7],["MOLA PEDAL FR",7],["NBO - BOMBA OLEO PESADA",7],["NPM - AMORTECEDOR MOTO",7],["OLEO MINERAL 2 TEMPO",7],["OLEO MINERAL LEVE",7],["OLEO SINTETICO PESADO",7],["OLHAL",7],["OLHO DE GATO",7],["ORELHA",7],["PEDAL PART",7],["PESADA - CAPO",7],["PESADO CILINDRO MESTRE",7],["PINO TENSOR",7],["RABICHO",7],["RELE CARGA",7],["RESERV OLEO FR",7],["ROL COLUNA",7],["ROLAMENTO CENTRO",7],["ROLAMENTO RD",7],["SILICONE ALTA TEMP",7],["SUPORTE BUCHA",7],["TANQUE",7],["TORNEIRA",7],["TRAVA BANCO",7],["TRAVA GUIDAO",7],["TULIPA",7],["VALVULA AQUECEDORA",7],["VEDA ROSCA",7],[" PRATO",7],["AE LINHA LEVE",6],["AGUA DESTILADA",6],["ALGEMA MOLA",6],["AROMATIZANTE",6],["BORRACHA AMORT",6],["BORRACHA ESTAB",6],["BOTOES",6],["CABO DIVERSOS",6],["CABO FLEX EMB",6],["CABO SENSOR",6],["CALCO TAMPAO",6],["CAPA PAINEL",6],["CARCACA BOMBA D AGUA",6],["CARCACA VALV",6],["CHAVE IGNICAO",6],["CHAVE SETA S LIMP",6],["CHICOTE ALT",6],["CHICOTE BOBINA",6],["CIL ACION",6],["CONJ. SINCRONIZADOR",6],["CORREIA 8V LISA",6],["CRUZETAS",6],["CX DIRE JG",6],["DCC-ABRACADEIRAS",6],["DCC-LUVA PINHÃO",6],["DESCONTINUADOS",6],["DISCO DESBASTE",6],["DISCO TACOGRAFO",6],["ESTRIBO TUBULAR",6],["FILTRO CAMBIO AUTOMATICO - VUC/PICK-UP/C",6],["HASTE TRAMB",6],["JUNTA BOMBA D AGUA",6],["JUNTA RAD OLEO",6],["JUNTA TAMPA MODULO",6],["JUNTA TUBO ADM",6],["KIT ALAV",6],["KIT ANEL",6],["KIT BORR",6],["KIT COMPONENTE VALV",6],["KIT COROA PINHAO COR",6],["LAMPADA QUADRO",6],["LENTE LANT",6],["LEVE - POWERSHOCK",6],["MACACO TIPO JOELHO",6],["MANCAL ALT L COLETOR",6],["MANGOTE ENCH TANQUE",6],["MANGOTE TERMOST",6],["MANGUEIRA LUB TURBIN",6],["MANOPLA SPORT",6],["MEC. R&P",6],["MODULO",6],["MOLA 4A",6],["MOTOR PASSO IAC",6],["OCULOS",6],["OLEO DIRECAO HIDRAULICA",6],["OLEO SEMISSINTETICO LEVE",6],["PARTE ELETRICA",6],["PESADA - DIRECAO",6],["PINCA FREIO",6],["PISTA ROLAMENTO",6],["PLACA",6],["PLATINADO DIST",6],["POLAINA",6],["POLIA ALTERNADOR",6],["PRE FILTRO MODULO",6],["PUXADOR",6],["REBOLO",6],["REDUTOR VELOC",6],["REFIL BOMB COMB",6],["RELE ACION VID",6],["REP PATIM",6],["REPARO MED DESG",6],["RESERV GASOLINA",6],["RETENTOR CUBO RD",6],["SANFONA",6],["SILICONE SUPER FLEX",6],["TAMPA SUP VALV",6],["TAPETE INTERLAGOS",6],["TENSIONADOR",6],["TENSOR C/CORREIA",6],["TORNEIRA GASOLINA",6],["TRAMBULADOR",6],["TRAVA TAMPA",6],["VEDACAO ANTI CHAMA",6],["5V DENTADA",5],["ABRACADEIRA CANO",5],["ACENDEDOR CIGARRO",5],["AE LINHA PESADA",5],["ALAVANCA SELETORA",5],["ANEL SICRONIZ",5],["ANILHA",5],["APB-COXINS",5],["AUTO LOCK",5],["BICO EJETOR",5],["BOBINA DIST",5],["BOBINA FORCA",5],["BOIA TUBULAR COMB",5],["CABECOTE FILTRO",5],["CABO DE BATERIA",5],["CALHA",5],["CAME FR",5],["CANO COBRE",5],["CAPA TUCHO",5],["CAR CARE",5],["CHAVE FAROL",5],["CHICOTE MTR",5],["CHIME MANGA",5],["CIL AUX",5],["CIL FR",5],["CIL. DE EMB.",5],["CINTA DE AMARRACAO",5],["CINTO SEGUR 3 PONTAS",5],["CIRCUITO IMPRESSO",5],["CONJUNTO EMB",5],["CORREIA * COMANDO",5],["COTOVELO",5],["COXIM SILENCIOSO",5],["CRB",5],["DTH-TRIZETA ALBARUS",5],["EIXO ENTALHADO",5],["ESPELHO RET",5],["ESTOPA",5],["FILTRO ARLA - PESADA",5],["FILTRO ARREFECIMENTO - PESADA",5],["FILTRO BICO INJETOR",5],["FILTRO COMBUSTIVEL - MOTOS",5],["FILTRO SEDIMENTADOR - LEVE",5],["FUSIVEL VIDRO",5],["GUIA DE CABO",5],["HOMOCINETICA",5],["JUNTA CX",5],["JUNTA SAIDA",5],["KIT ABRACADEIRA",5],["KIT CARB",5],["KIT ENGR VELOC",5],["KIT REPARO",5],["KIT RETENTOR MTR DT",5],["KIT TENSOR",5],["LED COOLBLUE",5],["LUVA EIXO",5],["MACHO",5],["MANGOTE FILTRO",5],["MANGOTE SAI",5],["MANGUEIRA EXAUSTOR",5],["MARCADOR COMB",5],["MIOLO SINCRONIZADOR",5],["NBJ - CUBO DE RODA",5],["OLEO SEMISSINTETICO PESADO",5],["OLEO TRANSMISSAO SINTETICO",5],["PATIM",5],["PEDAL ACEL",5],["PESADO MANCAL",5],["PINHAO VELOC",5],["PINO BALANCA",5],["PISTAO COMPRES",5],["PLACA EXTRATORA",5],["PONTEIRA ESTRIBO",5],["PORCA CARCACA",5],["PORCA FIXACAO",5],["PRATO MOLA AMORT",5],["PROTETOR ALAV",5],["REATOR LAMP FLUORESC",5],["REGULADOR FAROL",5],["RELE ACD",5],["REP BOMBA OLEO",5],["REP CIL COMPRES",5],["REP CIL FR COMBINADO",5],["REP REG PRES",5],["REPARO VALVULA",5],["RETENTOR EIXO PILO",5],["RETENTOR PINHAO",5],["SENSOR CONTROL NIVEL",5],["SENSOR NIVEL DE AGUA",5],["TAMPA DIF",5],["TAMPA GERADOR",5],["TAMPA PARALAMA",5],["TELA FILTRO",5],["TOMADA ELET FEMEA",5],["TOMADA ELET MACHO",5],["TRIANGULO SEGURANCA",5],["TRIODO",5],["TUBO FLEXIVEL",5],["TUBO INTERMEDIARIO",5],["TUBO INTERNO",5],["TUBO/CANO/MANGUEIRAS",5],["VALVULA PROTETORA",5],["VARETA VALV",5],["5V LISA",4],["AE LINHA IMPORTADA",4],["ALINHADOR DE POLIA",4],["ALINHADOR EIXO",4],["ANEL ACION",4],["ASSENTO",4],["ASSENTO MOLA",4],["BARRA",4],["BASE CAIXA MARCHA",4],["BOMBA HD",4],["BOMBA LIMPADOR PARAB",4],["BORBOLETA EMB",4],["BOTA",4],["BRACO OSCIL",4],["BUCHA BIELA",4],["BUCHA TIRANTE",4],["CABO AFOG MAX",4],["CABO PP",4],["CALCO FEIXE MOLA",4],["CALIPER",4],["CAPA BICO INJ",4],["CARCACA ACEL",4],["CARCACA INTER MTR",4],["CASTANHA",4],["CERA POLIMENTO LIQ",4],["CHAVE GANCHO",4],["CHAVE MAGNETICA",4],["CHICOTE FLANGE",4],["CHICOTE LANTERNA",4],["CIL COMPRES",4],["CINTA TQ",4],["CJ. EIXO SETOR",4],["COMBUSTIVEL",4],["CONDICIONADOR METAIS",4],["CONE SICRONIZ",4],["COREIA V DENT",4],["COROA CATRACA",4],["COROTE",4],["CORREIA HEXAGONAL",4],["CREME",4],["CUNHA",4],["DEFLETOR OLEO",4],["DESENGRIPANTE",4],["DIRECAO HD PESADO",4],["DTH-TRIZETA SPICER",4],["EIXO GARFO",4],["EIXO QUADRO",4],["EMBLEMA",4],["EMBOLO",4],["ESFERA",4],["FILTRO AR - INDUSTRIAL",4],["FILTRO COMBUSTIVEL - AGRICOLA",4],["FILTRO DESUMIDIFICADOR - PESADA",4],["FILTRO SEDIMENTADOR",4],["FILTRO SEPARADOR - PESADA",4],["FITA DUPLA FACE",4],["FITA ISOL",4],["FREIO A TAMBOR",4],["GOVERNADOR",4],["GRADE FAROL",4],["GRAMPO",4],["GUIA VAL DESC",4],["GUIA VALVULA - MOTO",4],["INDICADOR PRES",4],["INSTRUMENTO COMB",4],["INTERRUPTOR TRANSFERENCIA",4],["JG CX DIRE ESFERA",4],["JG RETIFICACAO SUP",4],["JOELHEIRA",4],["JUNTA CABECOTE",4],["JUNTA CATALISADOR",4],["JUNTA COLETOR DESC",4],["JUNTA CUBO",4],["KIT BOMBA COMB",4],["KIT CATRACA EMB",4],["KIT CONECTOR TERM",4],["KIT EIXO",4],["KIT GUARNICAO",4],["KIT MANGOTE AQUECEDOR",4],["KIT MOLAS CAB",4],["LAMPADA PAINEL",4],["LEVE PIVO",4],["LIMPA ACD",4],["LINEAR PRODUCTS",4],["MANCAL ALT L POL",4],["MANCAL C TAMPA CEGA",4],["MANGOTE CAVALETE",4],["MANGOTE DIRE",4],["MANGOTE ENVIO AQUEC",4],["MANGOTE OLEO MTR",4],["MANGUEIRA BOMBA INJ",4],["MEDIDOR",4],["MEDIDOR NIVEL OLEO",4],["MESTRE SERVO",4],["MODULO LED",4],["MOTOR MECANISMO",4],["NBJ - TULIPA TRIZETA",4],["OLEO MINERAL",4],["OTHER PRODUCTS/N SKF",4],["PALA",4],["PENEIRA",4],["PESADA - SPA",4],["PINO TRAMB",4],["PLACA MOTOR",4],["POLIA BOMBA",4],["POLIAS",4],["PONTEIRA CABO BAT",4],["PORCA CAPA",4],["PORCA EIXO",4],["PORCA FIXA FLANGE",4],["PRATO MOLA",4],["REBOLO USO GERAL",4],["REGULADOR FR",4],["RELE ALTA BAIXA",4],["RELE BUZINA",4],["REP CENT SAPATA",4],["REP CIL MT",4],["REP COMPL VALV SERV",4],["REP FR DISCO",4],["REP SERVO",4],["REPARO EMBUCHAMENTO",4],["REPARO PLANETARIA",4],["RESSALTO",4],["RET CUBO RD",4],["RETENTOR SEMI EIXO",4],["ROL TENSOR REFIL",4],["SENSOR PRESSAO",4],["SILICONE ACETICO",4],["SILICONE NEUTRO",4],["SILICONE SELANTE",4],["SINCRONIZADORA",4],["TAMPA CABECOTE",4],["TAMPA CARTER",4],["TAMPA CX",4],["TAMPA ENGATE",4],["TAMPA LAT MTR",4],["TAMPA PINHAO",4],["TARUGO COMP",4],["TELEFONE",4],["TERMINAL CX MAR",4],["THRUST BEARINGS",4],["TOMADA FAROL",4],["TORNEIRA GAS",4],["TRAMBULADOR COMP",4],["TRAVA ELET",4],["TRAVA PORCA",4],["TRENA",4],["TRIODO ALT",4],["VALVULA CONTROLE AR",4],["VALVULAS DO RADIADOR",4],["VEDA FLANGE",4],["3V LISA",3],["ABA-GAXETA",3],["ADESIVO INSTANTANEO",3],["ADESIVOS",3],["ADITIVO RAD",3],["AEROSSOL",3],["AFIX",3],["AFOGADOR",3],["ALAV CABO CX MAR",3],["ALAVANCA ACION",3],["ALCOOL GEL",3],["ALOJAMENTO",3],["AMORT TS",3],["ARTIC",3],["ATIVADOR",3],["BASE MOTOR",3],["BASE RADIADOR",3],["BATEDOR PORTA",3],["BATENTE AMORTECEDOR",3],["BIELA COMPRES",3],["BOMBA DIRE",3],["BOMBA LAVADOR PARABR",3],["BOR",3],["BOR TENSOR",3],["BORACCHA ESTABIL.",3],["BORR PEDALEIRA",3],["BORRACHA AMORTECEDOR",3],["BOTAO PART",3],["BOTAO PART AQUECEDOR",3],["BOTAO PARTIDA",3],["BUCHA VOLANTE",3],["CABO DESBLOQUEIO",3],["CABO TACOMETRO",3],["CALIBRADOR",3],["CALOTA",3],["CAPA TERM INST",3],["CARREGADOR",3],["CATALIZADOR",3],["CHICOTE ACD",3],["CHICOTE ESPIRAL",3],["CHICOTE PISCA",3],["CHICOTE REG",3],["CIL MESTRE",3],["CILINDRO MESTRE FR",3],["CINTO SEGUR RETRATIL",3],["COLA SUPER BONDER",3],["COLETE",3],["COMO",3],["COMPRESSOR AR",3],["CONE SINC",3],["CONEXAO COLETOR",3],["CONJ INTERRUPTOR",3],["CONJ MONTADO",3],["CONTROLE REMOTO",3],["CORPO ACOPLA",3],["CORPO ACOPLAMENTO",3],["CORREIA UTV/ATV",3],["CORRENTE MTR",3],["COXIM TQ",3],["CUICA",3],["DEFLETOR",3],["DESCARBONIZANTE",3],["DESENGRAXANTE",3],["DIL-KIT CALCOS",3],["DISCO RD",3],["DISTRIBUIDO IGN",3],["EIXO ABRE PATIN",3],["EIXO CAVALETE",3],["ENGR VELOC C PINHAO",3],["EQUIPAMENTOS",3],["FAROL MASCARA NEGRA",3],["FAROL TRAB",3],["FERRAMENTA - OUTROS",3],["FILTRO COMBUSTIVEL",3],["FILTRO COMBUSTIVEL - INDUSTRIAL",3],["FILTRO OLEO - AGRICOLA",3],["FIO VEDA ROSCA",3],["FUSIVEL LOUCA",3],["GARFO SELETOR",3],["GRARFO EMB",3],["GRUPO D",3],["GRUPO G",3],["GUARNICAO FLANGE",3],["GUIA ALAV CX MAR",3],["GUIA CABO",3],["GUIA ROL",3],["HELICE MTR",3],["HY T WEDGE",3],["INDICADOR TEMPERATURA",3],["INDUSTRIAL SPECIALS",3],["INDUZIDO MTR. PART",3],["INSERTO",3],["INTERRUPTOR AR COMPR",3],["INTERRUPTOR FR ALARME",3],["JUNTA BOMBA OLEO",3],["JUNTA CARCACA",3],["JUNTA CAVALETE",3],["JUNTA ESCAP",3],["JUNTA TAMPA IGREJ",3],["KIT COIFA HOMOC",3],["KIT COMPRES",3],["KIT COPO",3],["KIT ESTABILIZADOR",3],["KIT FIXACAO",3],["KIT MANGOTE TANQUE COMB",3],["KIT PARAFUSO",3],["KIT PONTEIRA",3],["KIT REP BOMBA",3],["KIT REP REDUZ",3],["KIT REP.CX.SATELITEW",3],["KIT ROLETO",3],["KIT SECADOR AR",3],["KIT TAMPA",3],["KIT TERMINAL",3],["KIT VALVULA",3],["LAMPADA PINGO D AGUA",3],["LAMPADA PISCA",3],["LEVE - BANCO",3],["LEVE - SUPER PLUS",3],["LEVE ATUADORES HID. TRW",3],["LIMITADOR TORCAO",3],["LIMPA PLASTICO",3],["LIMPADOR DESENGRAXAN",3],["LONA PESADA LONAFLEX",3],["MACACO TIPO SANFONA",3],["MANCAL C BASE",3],["MANCAL INOX",3],["MANGOTE ALIMENTACAO",3],["MANGOTE RAD OLEO",3],["MANGOTE RETORNO VALV",3],["MANOPLA CONECT",3],["MEC. WORM & ROLLER",3],["MEDIDOR OLEO",3],["MOLA 5A",3],["MOTO",3],["MOTOR VID ELET",3],["MTR PART",3],["MTR VENT PAINEL ACD",3],["MUNHAO",3],["NMB - PRATO DE MOLA",3],["NPM - CORRENTE TRANSMISSÃO",3],["OLEO NAUTICO 2 TEMPO",3],["OLEO SEMISSINTETICO MOTO",3],["PAQUIMETRO",3],["PARAFUSO ABRACADEIRA",3],["PAVIO CHUMAC",3],["PEDALEIRA TS",3],["PESADO TAMBORES",3],["PESTANA POR",3],["PINHAO PLAN",3],["PINO CARRETAO",3],["PINO LEQUE",3],["PINO LEQUES",3],["PINO TULIPA",3],["POLIA COMPRES",3],["POLIA DH",3],["POLIA TENSOR",3],["PROTETOR DISCO",3],["PROTETOR PONTA",3],["REDE CAPACETE",3],["RELE DUPLO FAR",3],["RELE MTR PART",3],["REOSTATO",3],["REP CATRACA",3],["REP GARFO",3],["REP MTR PART",3],["REP SICRONIZ",3],["REP VALV",3],["REP. HIDROVACUO",3],["RESISTENCIA VENT",3],["RETENTOR EIXO PIL",3],["REVEST BIG FOOT",3],["ROL AGULHA",3],["ROL AUTOCOMP ROLOS",3],["ROTOR CONDENSADOR",3],["SABB",3],["SELENCIADOR",3],["SENSOR EGPS",3],["SENSOR RE",3],["SENSOR VELOCIDADE",3],["SENSOR VIBRACAO",3],["SEPARADOR MOLA",3],["SILICONE SPRAY 300ML",3],["SILICONE ULTRA BLACK",3],["SOLENOIDE",3],["SPRAY",3],["SUPER LUB",3],["SUPORTE AMORT",3],["SUPORTE BARRA TENSOR",3],["SUPORTE CEL",3],["SUPORTE VENT",3],["TAMPA COMPRES",3],["TAMPA FILTRO",3],["TAMPA RAD",3],["TAMPA ROL",3],["TEROSTAT",3],["TOMADA",3],["TORCAL HIDROV",3],["TUBO ADM",3],["VALV NIVELADORA",3],["VALV TERMOST",3],["VALVULA HIDROVACUO",3],["VALVULA SOLENOIDE",3],["VARETA FR",3],["VARETA NIVEL",3],["VEDACAO",3],["ABRACADEIRA CRUZ",2],["ADESIVO JUNTAS",2],["AFF",2],["ALAVANCA INIBIDORA",2],["ALCOOL LIQ",2],["ALGEMAS",2],["AMORT.LINHA LEVE",2],["ANTIRRESPINGO",2],["ARAME",2],["AUTO FIX",2],["AUTOMATICO",2],["AUXILIAR PART",2],["BALIZA",2],["BASE DIF",2],["BASE SUP",2],["BATENTE MTR",2],["BLOCO COMPRES",2],["BOCAL",2],["BOCAL ENCHIMENTO",2],["BOCAL ENGATE",2],["BOCAL RAD",2],["BOIA CARBURADOR",2],["BOINA DUPLA FACE",2],["BOLA CAMBIO",2],["BOLA ENGATE",2],["BOMBA COMB.",2],["BOMBA TRANSF",2],["BOMBAS PARABRIZA",2],["BOR TAMPA VALV",2],["BRACOS",2],["BUCHA ALAV",2],["BUCHA BALANCA",2],["BUCHA COLUNA",2],["BUCHA CX DIRE",2],["BUCHA QUADRO MOTOR",2],["BUZINA AR",2],["BUZINA DISCO",2],["CABO EXTENSAO",2],["CAIXA BAT",2],["CAIXA DIODO",2],["CAIXA DIRECAO MOTO",2],["CAPA PEDAL",2],["CAPA PORCA",2],["CAPA SINCRONIZADOR",2],["CARCACA CIL",2],["CARCACA EMB",2],["CARCACA INSTRUMENTO",2],["CARCACA VALV TERMOST",2],["CARRETÆO",2],["CARTAO PEDAL",2],["CARTER",2],["CARTER EMB",2],["CAVALETE CENTRAL",2],["CHAVE BOMBA OLEO",2],["CHAVE VELA",2],["CHICOTE ATUADOR",2],["CHICOTE CHAVE SETA",2],["CHICOTE FILTRO",2],["CHICOTE INTERNO",2],["CHICOTE INTERRUPTOR TERMICO",2],["CHICOTE PAINEL",2],["CHICOTE PORTA FUSIVEL",2],["CHICOTE REP ELET VENTILADOR",2],["CHICOTE VALVULA TERMOSTATICA",2],["CINTO SEG EXTRA LONG",2],["COLA",2],["COLA CONTATO",2],["COLA PARAB",2],["CONEXAO AGUA",2],["CONJ ARRUELAS",2],["CONJ SENSOR TEMP AR",2],["CONJUNTO",2],["CONTAGIROS",2],["CONVERSOR TORQUE",2],["COPO FILTRO/ALAV",2],["CORREIA 3V",2],["CORREIA 5V",2],["CORREIA DENT",2],["CORREIA SPA DENT",2],["CORRENTE TRANSF",2],["COXIM AMORT",2],["COXIM PISCA",2],["CUBO EMBREAGEM",2],["CUBO SICRONIZ",2],["CUBO SINCRONIZADOR",2],["DEDAL",2],["DESCANSO LAT",2],["DIAFRAGMA CARBURADOR",2],["DIFUSOR",2],["DTH-J.HOMOC NAKATA",2],["EIXO ACIONAMENTO",2],["EIXO PILOTO",2],["EIXO PINHAO",2],["ELETRODULTO",2],["ENGR PARTIDA",2],["ESCORA BALANCIM",2],["ESCOVA ACO",2],["ESCOVA GER",2],["ESCOVA MTR PART",2],["ESTILETE",2],["EVAPORADOR - LEVE",2],["EXCENTRICO",2],["EXTENSAO",2],["EXTRATOR PINO",2],["FAROL ASSIMETRICO",2],["FAROL COMP",2],["FILTRO LUBRIFICANTE",2],["FILTRO RAD OLEO",2],["FITA AUTOFUSAO",2],["FLANELA",2],["FLEXIVEL EMB",2],["FLUIDO DOT 3",2],["FLUIDO FR",2],["FUSIVEL MEGA",2],["GALAO",2],["GARRA BAT",2],["GATILHO",2],["GRAFITE PO BISNAGA",2],["GRAFITE PO SPRAY",2],["GUARDA PO DIVERSOS",2],["HASTE BARRA ESTAB",2],["INDICADOR COMB",2],["INTERRUPTOR EMBR PEDAL",2],["INVERSOR",2],["JOGOS REPARO",2],["JUNTA - LEVE",2],["JUNTA BASE",2],["JUNTA CATAL",2],["JUNTA LAT DESC",2],["JUNTA PONTA EIXO",2],["JUNTA TAMP VALV",2],["JUNTA TAMPA COLE",2],["KIT ALTERNADOR",2],["KIT BIO",2],["KIT BOMBA",2],["KIT BOMBA MODULO",2],["KIT CAMB",2],["KIT CARCACA",2],["KIT FORQUILHA",2],["KIT GARFO",2],["KIT JUNTA TAMPA SUP",2],["KIT PEDAL",2],["KIT PINO",2],["KIT PRATO",2],["KIT REP BATENTE",2],["KIT REP TAMPAO CAB",2],["KIT REPARO COMPRES",2],["KIT RETENTOR MTR TS",2],["KIT VALV SERVICO",2],["KPO CINZA",2],["LIMPA CONTATO",2],["LIMPA PARAB",2],["LONA LEVE",2],["LUZ",2],["MANCAL EXT",2],["MANGA",2],["MANGA EIXO",2],["MANGOTE CONECTOR",2],["MANGOTE HIDROVACUO",2],["MANGOTE PRE",2],["MANGOTE RESPIRO OLEO",2],["MANGOTE SAI RESERV",2],["MANGOTE TAMPA",2],["MANGUEIRA ALT",2],["MANGUEIRA BOMBA VACU",2],["MANGUEIRA ESP LIMPEZ CAB",2],["MARCADO COMBUSTIVEL",2],["MARCADOR",2],["MARCADOR PRES",2],["MARCADOR TEMP",2],["MASCARA",2],["MASSA POLIMENTO",2],["MESA GUIDAO",2],["MOLA SAPATA",2],["OLEO MINERAL MOTO",2],["OUTROS FILTROS - LEVE",2],["P&A - LEVE",2],["PARABARRO",2],["PARAFUSO CALCO",2],["PASTILHA FR PESADA",2],["PENDENTE",2],["PESADA - BANCO",2],["PINHAO DISTRIBUIDOR",2],["PINHAO VEL",2],["PINO CIL",2],["PINO DIVERSOS",2],["PINO ELASTICO",2],["PINO PISTAO",2],["PISCA ALERTA",2],["PISTA RET",2],["PISTA ROL",2],["PLATINADO PLATINAC",2],["PLATO EMBREAGEM",2],["POLIA MOTOR",2],["PORCA HIDRAULICA",2],["PORCA PONTEIRO",2],["PORTA ESC. MTR. PART",2],["PROTETOR POR CACAMBA",2],["PUXADOR PORTA",2],["REFIL ROL",2],["REFORCO RABETA",2],["REGULAGEM EMB",2],["RELE CONTROL NIVEL AGUA",2],["RELE CONTROLE ROTACAO",2],["RELE FR MTR",2],["REP ALAVANCA",2],["REP EXAUSTOR",2],["REP HIDROAR",2],["REPARO FREIO",2],["RESSALTO COMANDO",2],["RETENTOR BENGALA",2],["RETENTOR CAMB",2],["RETENTOR EMB",2],["RODA DENT",2],["RODA PNEU",2],["ROL ROLOS CILINDRICO",2],["ROL ROLOS CONICOS",2],["SAFONA",2],["SECADOR",2],["SELO",2],["SENSOR DE VELOCIDADE",2],["SENSOR DIST",2],["SENSOR NIVEL RESERV",2],["SENSOR PRES",2],["SENSOR TPS",2],["SERPENTINA",2],["SETOR CX MAR",2],["SILENCIADOR",2],["SILENCIOSO INTERMED",2],["SILICONE PROTETIVO",2],["SOLUCAO BATERIA",2],["SPIRAFLEX",2],["SUBFIACAO FAROL",2],["SUK MWM",2],["SUPORTE EMBLEMA",2],["SUPORTE PLAN",2],["TAMPA BUJAO",2],["TAMPA COMB",2],["TAMPA FILTRO OLEO - VUC/PICK-UP/COML",2],["TAMPA RESERV",2],["TAPETE POR MALA",2],["TEKSPRAY LIMP CONTAT",2],["TERMINAL ACEL",2],["TERMO",2],["TORQUE FLEX",2],["TRAVA COROA",2],["TRAVA NT",2],["TUBO REFRIG AGUA",2],["TUBO RESPIRO",2],["TUCHO COMP",2],["TURBINA C VALV",2],["VALVULA ALIVIO",2],["VALVULA DISTRIB",2],["VALVULA ELET",2],["VALVULA ESCAPE - MOTO",2],["VALVULA PRESSAO OLEO",2],["VALVULA RELE",2],["VASELINA",2],["VEDADOR OLEO",2],["VELUMOID",2],["WHITE LUB",2],["Y-BEARINGS",2],[" INTERRUPTOR",2],["3V DENTADA",1],["ABA TAMPA",1],["ACABAMENTO CHASSI",1],["ACB-CARBURADOR",1],["ACIONADOR AJUSTE",1],["ADAPTADOR BOINA",1],["ADAPTADOR VISC EMB",1],["ADESIVO CONTATO",1],["ADESIVO ESPELHO",1],["AERO BEARINGS",1],["ALAV GARFO",1],["ALAVANCA CAPO",1],["ALGODAO POLIMENTO",1],["AMORT CABINE",1],["AMORT.LINHA LEVE TGS",1],["ANALISADOR GRAXA",1],["ANEL BUJAO",1],["ANEL RD",1],["ANEL RETENCAO",1],["ANEL VALVULA",1],["ANTENA CORTA PIPA",1],["ANTIDESLIZANTE",1],["APOIO BARRA ESTAB",1],["AQUECEDOR",1],["ARCO",1],["ARLA",1],["ARRUELA ENCOSTO - LEVE",1],["ATUADORES",1],["AUTO JUNT",1],["BALANCIM C TUCHO",1],["BALANCIM INTERMED",1],["BALAO AR",1],["BARRA TORCAO",1],["BASE BAU",1],["BASE DEFLETOR AR",1],["BASE INF",1],["BATENTE CHASSI",1],["BATENTE FECHO",1],["BATENTE SUSP",1],["BATERIAS",1],["BICO BOMBA",1],["BILRO",1],["BILRO GARFO",1],["BLOQUEADOR",1],["BOBINA ING",1],["BOIA",1],["BOLSA AIRBAG",1],["BOMB HD CAB",1],["BOMBA GAS",1],["BOMBA LUB",1],["BOMBA PEDAL",1],["BOR CAPO",1],["BOR ESTABIL",1],["BOR FACAO",1],["BOR PEDAL",1],["BOR PEDALEIRA",1],["BOR SUP",1],["BORR BAGAGEIRO",1],["BORRACHA FACAO",1],["BORRACHA ROL.CENTRO",1],["BRACADEIRA",1],["BRACO OSCILANTE",1],["BRACO SELETOR",1],["BREAK LIGHT",1],["BUCHA ALAV TRAMB",1],["BUCHA ALTERNADOR",1],["BUCHA BARRA",1],["BUCHA BARRA TENSORA",1],["BUCHA COMAN VALV",1],["BUCHA JUMELO",1],["BUCHA MANCAL MTR",1],["BUCHA QUADRO MTR",1],["BUCHA TRAMB",1],["CABECOTE - VUC/PICK-UP/COML",1],["CABO ACEL PEDAL CX",1],["CABO CONTAGIRO",1],["CABO PORT MALA",1],["CABO RE",1],["CABO TACOM",1],["CABO TACOMETRO MAX",1],["CABO TIRANTE",1],["CAIXA FILTRO AR",1],["CAIXA SUPORTE",1],["CAMERA RE",1],["CAMPANHA",1],["CANECA TRANSF",1],["CANO DAGUA",1],["CANO SAI COMB",1],["CARB",1],["CARCACA BOBINA",1],["CARCACA CX MAR",1],["CARCACA INTERMED",1],["CARCACA SUP VALV",1],["CARVAO TAMPA",1],["CERA",1],["CHAVE APERTO",1],["CHAVE BLOQUEIO",1],["CHAVE BUZINA",1],["CHAVE DESMONTAGEM",1],["CHAVE LIMP PARABRISA",1],["CHAVE SUSP",1],["CHAVES",1],["CHICOTE ADAPTADOR",1],["CHICOTE AUXILIAR",1],["CHICOTE BASE RELE",1],["CHICOTE CAIXA AR",1],["CHICOTE COMB",1],["CHICOTE LIGACAO AEREA",1],["CHICOTE LINHA ELETRONICA",1],["CHICOTE MECANISMO DIRE",1],["CHICOTE MEDIDOR FLUXO AR",1],["CHICOTE PEDAL",1],["CHICOTE PLUG BICO INJ",1],["CHICOTE PRESSOSTATO AR",1],["CHICOTE RETROV",1],["CHICOTE SOLENOIDE",1],["CHICOTE TAMP RESERV",1],["CHICOTE TURBINA",1],["CHICOTE VALVULA ELETRICA",1],["CHUPETA",1],["CHUPETA BAT",1],["CHUPETA ESMERILHAR",1],["CILINDROS FREIO",1],["CINTA FIXA",1],["CIRCUITO",1],["COFAP MARELLI",1],["COIFA RET",1],["COLA JUNTAS",1],["COLETOR MTR",1],["COLUNA",1],["COLUNA DIRECAO",1],["COMBINADO VALV TERMOST",1],["COMBUSTIVEL LEVE",1],["COMBUSTIVEL PESADO",1],["COMPLEMENTO PARALAMA",1],["CONDENSADOR ACD",1],["CONE ACOPLA",1],["CONEXAO COLETOR ADM",1],["CONJ ATUADOR MAR LENTA",1],["CONJ BLOQUEIO",1],["CONJ EIXO SETOR",1],["CONJ PLACA EXCITA¿AO",1],["CONJ SECADOR",1],["CONJUNTO ATUADOR BY",1],["CONJUNTO BRACO",1],["CONTRA PINO",1],["COPO BOMB",1],["CORDAO BAGAGEIRO",1],["COROTE AGUA",1],["CORPO CAMARA",1],["CORPO CIL FR",1],["CORPO DE BORBOLETA",1],["CORPO SINCRONIZADOR",1],["CORREIA 8V",1],["CORREIA SINCRONIZADA",1],["CORRENTE DIST",1],["CORRENTE TRANSM",1],["COTOVELO BOMBA D AGUA",1],["CUBO TAMPA",1],["DESLIZANTE",1],["DESODORANTE",1],["DESUMIDIFICADOR",1],["DIL-KIT PARAF",1],["DIRECAO HD LEVE",1],["DISCO DIAMANTADO",1],["DISCO FIBRA",1],["DISP MONTAGEM RETENT",1],["DIST HELICE C VISC",1],["DISTANCIADOR",1],["EIXO COROA",1],["EIXO LIGACAO",1],["EIXO PARTIDA",1],["EIXO VALV",1],["ELIMINA JUNTA",1],["ENGATE RAPIDO",1],["ENGR PEDAL PARTIDA",1],["ENGRENAGEM ACION.DIS",1],["ENGRENAGEM AVAN¿O",1],["ENGRENAGEM BOMBA INJ",1],["ENGRENAGEM COR.DENT.",1],["ENGRENAGEM INTERMED",1],["ESPECIAIS",1],["ESPUMA GUIDAO",1],["FERRAMENTA",1],["FILTRO BOMBA COMB",1],["FILTRO CAMBIO AUTOMATICO - PESADA",1],["FILTRO DIRECAO HD",1],["FILTRO GAS",1],["FILTRO OLEO - INDUSTRIAL",1],["FILTRO TRANSMISSAO",1],["FITA CREPE",1],["FITA VEDA ROSCA",1],["FIX MASC",1],["FIXA",1],["FIXAMASTER",1],["FLAUTA",1],["FOLE",1],["FORRACAO",1],["FRISO",1],["FRISO FAROL",1],["GARFO CARDAN",1],["GARFO CX MAR",1],["GAXETA ADM DESC",1],["GICLEUR",1],["GICLEUR LENTA",1],["GRADE",1],["GRAXA BRANCA",1],["GRUPO E",1],["GRUPO F",1],["HASTE ALAV",1],["HASTE CILINDRO MEST.",1],["HASTE EMB",1],["HELICE ALT",1],["HELICE MTR VENT",1],["INDICADOR NIVEL OLEO",1],["INSERTO METALICO",1],["INSTRUMENTOS CALCO",1],["INTERRUPTOR PNEUMATICO",1],["INTERRUPTOR PRES DH",1],["INTERRUPTOR RESISTENCIA",1],["ISOLADOR",1],["JOGOS DE PASTILHAS",1],["JUNCAO ESCAPE",1],["JUNTA BOIA",1],["JUNTA CALCO",1],["JUNTA COLETOR ADM",1],["JUNTA COMPRES",1],["JUNTA CORPO COLETOR",1],["JUNTA ENT BOMBA",1],["JUNTA FILTRO",1],["JUNTA HOMOC*",1],["JUNTA LIQ",1],["JUNTA PESCADOR",1],["JUNTA PRE AQUEC",1],["JUNTA SUP",1],["JUNTA TAMPA CENT",1],["JUNTA TAMPA COMAN",1],["JUNTA TAMPA LAT DAG",1],["JUNTA TAMPA TS VIRAB",1],["JUNTA TURBINA",1],["KIT ARRUELA",1],["KIT BARRA",1],["KIT BASE",1],["KIT BIELETA",1],["KIT BOCAL TANQUE",1],["KIT BOMBA COMBUSTIVE",1],["KIT BORRACHA",1],["KIT BRACO OSC",1],["KIT CAMISA PISTAO",1],["KIT CASTANHA",1],["KIT CILINDRO",1],["KIT COMAN COMP",1],["KIT COMP",1],["KIT EMBOLO",1],["KIT FILTRO AR P/S - VUC/PICK-UP/COML",1],["KIT FREIO A DISCO",1],["KIT GUIA ROL",1],["KIT HASTE",1],["KIT JUNTA TAMP VALV",1],["KIT MANGOTE BOMBA D AGUA",1],["KIT MANUTENCAO",1],["KIT MONTAGEM",1],["KIT MOTOR",1],["KIT NIPLE",1],["KIT PIVO SUP INF",1],["KIT RETENCAO",1],["KIT RETENTOR CUBO RD",1],["KIT ROL RD TS",1],["KIT SUPORTE",1],["KIT SUSPENSOR",1],["KIT TIRADENTE EMB",1],["KIT TRAMB",1],["KIT TUBO",1],["KIT VEADACAO",1],["KIT VENTILACAO",1],["KITS CARTERPILLAR",1],["LAMELA",1],["LAMPADA ASSIMET",1],["LANTERNAS",1],["LENCOL",1],["LEVE - EIXO",1],["LEVE BRAÇOS TRW",1],["LEVE TERMINAIS TRW",1],["LEVE VOLANTE",1],["LIAME TRAMB",1],["LIMA",1],["LIMPA CARTER",1],["LIMPA CONTATO ELETRI",1],["LIMPA VIDRO",1],["LIMPADOR MULTIUSO",1],["LINHA 30000",1],["LIQUIDOS P/FREIOS",1],["LSB",1],["LUBRIFICANTE LEVE",1],["LUBRIFICANTE PESADO",1],["LUVA CARDAN",1],["MACHINERY SPECIALS",1],["MALETA ANEL",1],["MANCAIS",1],["MANCAL EMB",1],["MANETE FR",1],["MANG RAD OLEO",1],["MANGOTE BLOCO",1],["MANGOTE BOMB VACUO",1],["MANGOTE DULTO RIGIDO",1],["MANGOTE LIGACAO",1],["MANGOTE MTR",1],["MANGOTE SERVO",1],["MANGOTE TURBINA",1],["MANGUEIRA C ANTI CHAMA",1],["MANGUEIRA COMPRESSOR AR",1],["MANOMETRO",1],["MANOPLA BANCO",1],["MAQUINAS AGRICOLAS PLATO",1],["MODULO IMOBILIZADOR",1],["MOLA CAPACETE",1],["MOLA COMPRES",1],["MOLDURA GRADE FAROL",1],["MOTOR ELETRICO",1],["MOTOR LIMP PARAB",1],["MOTORES ELETRICOS",1],["MOTOS",1],["NBJ - BATEDOR SUSPENSAO",1],["NBJ - GARFO",1],["NKA - AMORTECEDOR CONVEN PESADO",1],["NKB - PIVO PESADO",1],["NKF",1],["OLEO LUB CORRENTE",1],["ORBIFLEX CONSTRUCAO",1],["OUTROS FILTROS - VUC/PICK-UP/COML",1],["PARAFUSO COROA",1],["PARAFUSO FIXACAO",1],["PARAFUSO OCO VOL.",1],["PARAFUSO REG",1],["PASTA ANTIENGRIPANTE",1],["PASTA ESMERILHAR",1],["PENEIRA BOMBA",1],["PESADA - FREIO",1],["PESADA - MOTOR",1],["PESO EMB",1],["PINCA",1],["PINHAO IMPULSOR",1],["PINHAO VELOCIMETRO",1],["PINO REDUCAO",1],["PINO TRAVA",1],["PINO TRAVA PAST",1],["PISTAO COMP",1],["PISTOLA AR",1],["PLACA LAT BOTAO",1],["POLIA ABSOVER",1],["POLIDOR",1],["PONTA EIXO TS",1],["PORCA DH",1],["PORCA PINO",1],["PORTA PLACA",1],["PROTETOR PO",1],["PUNHO",1],["RADIADOR AGUA",1],["REFIL BOMBA COMB",1],["REGULADOR DINAMO",1],["RELE BOMBA COMB",1],["RELE COMUT FAROL",1],["RELE FAROL",1],["RELE SEGURANCA",1],["RELE VENT RAD",1],["REMOVEDOR",1],["REP BOMB D AGUA",1],["REP BOMBA CX DIRE",1],["REP CENT SININHO",1],["REP CIL",1],["REP CIL ACION",1],["REP EIXO",1],["REP ESTAB",1],["REP GARFO EMB",1],["REP GOVERN",1],["REP JUNTA COMPRES",1],["REP PLATO",1],["REP REG",1],["REP RESERV",1],["REP VALV RETENCAO",1],["REP. CALIPER",1],["REPELENTE",1],["RESERV GAS",1],["RESERV OLEO DH",1],["RESPIRO",1],["RETENTOR ARV MANIV",1],["RETENTOR CX",1],["RETENTOR ENGR COMAN",1],["RETENTOR PARTIDA",1],["RETENTOR RD TS",1],["RETENTOR REDUCAO",1],["REVEST CERAMICO",1],["RODA LIVRE",1],["ROL ARVORE",1],["ROL TENSOR POLI ALT",1],["ROLAMENTO ROLETE",1],["ROSCA",1],["SANFONA C PARAF",1],["SEMI ARVORE",1],["SENSOR COMAN VALV",1],["SENSOR DPF",1],["SEPARADOR OLEO",1],["SERVO FREIO",1],["SILENCIADOR DISCO",1],["SILENCIOSO ESPORTIVO",1],["SILICONE BRANCO",1],["SILICONE CINZA",1],["SILICONE LIQUID",1],["SILICONE TRANSP",1],["SILICONE ULTRA COOPE",1],["SILICONE ULTRA GREY",1],["SILICONE VERMELHO",1],["SINCRONIZADORA PS",1],["SOCORRO BAT",1],["SUB FIACAO PAINEL",1],["SUK LINHA LEVA",1],["SUPORT PARALAMA",1],["SUPORTE ANTI CHAMA",1],["SUPORTE CAPACETE",1],["SUPORTE FEIXE",1],["SUPORTE PISCA",1],["SUPORTE PLACA",1],["SUPORTE PROTETOR DESC",1],["SUPORTE RAD",1],["SUPORTE REG PRES",1],["SUPORTE REGULADOR",1],["SUPORTE TAMPA",1],["SUPORTE TQ",1],["SUPORTE TRAMB",1],["SUSPENSOR",1],["TACOMETRO",1],["TAMPA AUTOM",1],["TAMPA DISTRIBUICAO",1],["TAMPA FILTRO OLEO - LEVE",1],["TAMPA FLANGE",1],["TAMPA LANTERNA",1],["TAMPA LAVADOR PARAB",1],["TAMPA PENEIRA",1],["TAMPA REG VALV",1],["TAMPA RESERVATORIO",1],["TAMPA RESPIRO",1],["TAMPAO",1],["TAPETE CENTRAL SALAO",1],["TENSOR CORR",1],["TERMINAL BARRA",1],["TERMINAL DIF",1],["TERMOMETRO",1],["TESTE BATERIA",1],["TOALHA",1],["TOP KIT AMORT",1],["TRANSMISSAO CAMBIO",1],["TRAVA PARAFUSO",1],["TRAVA PINHAO",1],["TRAVA PRISIONEIRO",1],["TUBO CANO COMB",1],["TUBO ENTRADA AR",1],["TUBO ESPACADOR",1],["TUBO RESP MTR",1],["TUBO VENT",1],["TUCHO HD",1],["UNIAO INTER COMPRES",1],["UNIDADE PROCESSAMENTO AR",1],["VALVULA ACION",1],["VALVULA DESC RAPIDA",1],["VALVULA INJECAO",1],["VALVULA MTR",1],["VALVULA PEDAL",1],["VALVULA RETENCAO",1],["VALVULA SEGURANCA",1],["VARAO",1],["VEDADOR ESCAP",1],["VEDADOR TUBO",1],["VIRABREQUIM C GAXETA",1],["VIRABREQUIM C ROSCA",1],["VSM",1],["VULCANITE",1],["WIG-FILTRO DIRE HD",1]];
+
+function sugestoesLista(lista, termoBruto) {
+  const termo = textoSimples(termoBruto).trim();
+  if (!termo) return lista.slice(0, 12);
+  const comeca = [], contem = [];
+  for (const item of lista) {
+    const nome = textoSimples(item[0]);
+    if (nome.startsWith(termo)) comeca.push(item);
+    else if (nome.includes(termo)) contem.push(item);
+    if (comeca.length >= 12) break;
+  }
+  return comeca.concat(contem).slice(0, 12);
+}
+
+function ligarSugestoesLista(input, lista, rotulo, aoEscolher) {
+  const caixa = document.createElement("div");
+  caixa.className = "sugestoes hidden";
+  input.parentElement.appendChild(caixa);
+  let ativa = -1;
+  let atuais = [];
+
+  function fechar() { caixa.classList.add("hidden"); ativa = -1; }
+  function desenhar() {
+    atuais = sugestoesLista(lista, input.value);
+    ativa = -1;
+    if (!atuais.length) {
+      caixa.innerHTML = '<div class="sugestao"><span class="nome">Nenhum ' + rotulo + ' encontrado</span></div>';
+    } else {
+      caixa.innerHTML = atuais.map(([nome, qtd], idx) => `
+        <button type="button" class="sugestao" data-idx="${idx}">
+          <span class="nome">${esc(nome)}</span>
+          <span class="qtd">${Number(qtd).toLocaleString("pt-BR")} itens</span>
+        </button>`).join("");
+      caixa.querySelectorAll(".sugestao").forEach((el) => {
+        el.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          escolher(Number(el.dataset.idx));
+        });
+      });
+    }
+    caixa.classList.remove("hidden");
+  }
+  function escolher(idx) {
+    const item = atuais[idx];
+    if (!item) return;
+    input.value = item[0];
+    fechar();
+    if (aoEscolher) aoEscolher(item); else $("inpBusca").focus();
+  }
+  input.addEventListener("input", desenhar);
+  input.addEventListener("focus", desenhar);
+  input.addEventListener("blur", () => setTimeout(fechar, 150));
+  input.addEventListener("keydown", (e) => {
+    const aberta = !caixa.classList.contains("hidden");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!aberta) { desenhar(); return; }
+      e.preventDefault();
+      ativa = e.key === "ArrowDown"
+        ? Math.min(atuais.length - 1, ativa + 1)
+        : Math.max(0, ativa - 1);
+      caixa.querySelectorAll(".sugestao").forEach((el, idx) =>
+        el.classList.toggle("ativa", idx === ativa));
+    } else if (e.key === "Enter" && aberta && ativa >= 0) {
+      e.preventDefault(); e.stopPropagation();
+      escolher(ativa);
+    } else if (e.key === "Escape") {
+      fechar();
+    }
+  }, true);
+}
+
+/* ================= itens do grupo ================= */
+const TAMANHO_PAGINA_GRUPO = 60;
+let grupoAtual = { termo: "", pagina: 0, total: 0, nome: "" };
+
+function condicaoGrupo(termoBruto) {
+  const termo = limparTermoFiltro(termoBruto);
+  if (/^\d+$/.test(termo)) {
+    const variantes = [...new Set([termo, termo.padStart(3, "0"), String(Number(termo))])];
+    return "or(" + variantes.map((v) => "categoria.eq." + encodeURIComponent(v)).join(",") + ")";
+  }
+  return "descricao_categoria.ilike." + encodeURIComponent("*" + termo + "*");
+}
+
+async function listarGrupo(pagina = 0) {
+  const termo = $("inpGrupo").value.trim();
+  if (!termo) return mostrarMsg($("grupoMsg"), "Digite o número do grupo para listar.", "aviso");
+  mostrarMsg($("grupoMsg"), "", "ok");
+  $("btnListarGrupo").disabled = true;
+  $("areaDetalhe").innerHTML = "";
+  itemSelecionado = null;
+
+  const condicoes = [condicaoGrupo(termo)];
+  const filtro = limparTermoFiltro($("inpFiltroGrupo").value);
+  if (filtro) {
+    const f = encodeURIComponent("*" + filtro + "*");
+    condicoes.push("or(" + [
+      "descricao_produto", "codigo", "rnd", "n_fabrica", "codigo_nfe", "codigo_barras"
+    ].map((c) => `${c}.ilike.${f}`).join(",") + ")");
+  }
+  const caminho = "/rest/v1/itens_correcoes?select=*&and=(" + condicoes.join(",") + ")" +
+    "&order=codigo.asc&limit=" + TAMANHO_PAGINA_GRUPO +
+    "&offset=" + (pagina * TAMANHO_PAGINA_GRUPO);
+  try {
+    const { dados, total } = await apiComTotal(caminho);
+    grupoAtual = {
+      termo, pagina, total,
+      nome: dados[0]?.descricao_categoria || ""
+    };
+    resultados = dados;
+    renderizarGrupo();
+  } catch (e) {
+    if (e.status === 401) { sair(); mostrarMsg($("loginMsg"), "Sua sessão expirou. Entre de novo.", "aviso"); }
+    else mostrarMsg($("grupoMsg"), "Erro ao listar o grupo: " + e.message, "erro");
+  } finally {
+    $("btnListarGrupo").disabled = false;
+  }
+}
+
+function linhaItem(item) {
+  return `<tr class="item-linha" data-linha="${item.linha_planilha}" title="Clique para abrir e alterar">
+    <td class="codigo">${valorOuVazio(item.codigo)}</td>
+    <td class="desc">${esc(item.descricao_produto || "Sem descrição")}</td>
+    <td>${valorOuVazio(item.codigo_nfe)}</td>
+    <td>${valorOuVazio(item.codigo_barras)}</td>
+    <td>${valorOuVazio(item.rnd)}</td>
+    <td>${valorOuVazio(item.n_fabrica)}</td>
+    <td>${valorOuVazio(item.linha)}</td>
+    <td>${valorOuVazio(item.segmento)}</td>
+    <td>${valorOuVazio(item.loja)}</td>
+  </tr>`;
+}
+
+function renderizarGrupo() {
+  const area = $("areaGrupo");
+  const { termo, pagina, total, nome } = grupoAtual;
+  if (!total) {
+    area.innerHTML = `<div class="estado"><span class="icone">🗂️</span>
+      Nenhum item encontrado no grupo <strong>${esc(termo)}</strong>.<br>
+      Confira o número do grupo na nota.</div>`;
+    return;
+  }
+  const totalPaginas = Math.ceil(total / TAMANHO_PAGINA_GRUPO);
+  const inicio = pagina * TAMANHO_PAGINA_GRUPO + 1;
+  const fim = Math.min(total, inicio + resultados.length - 1);
+  area.innerHTML = `
+    <div class="grupo-cabecalho">
+      <h2>Grupo ${esc(termo)}${nome ? " — " + esc(nome) : ""}</h2>
+      <p><strong>${total.toLocaleString("pt-BR")}</strong> item(ns) no total ·
+         mostrando ${inicio.toLocaleString("pt-BR")} a ${fim.toLocaleString("pt-BR")}</p>
+    </div>
+    <div class="tabela-wrap">
+      <table class="itens-grupo">
+        <thead><tr>
+          <th>Código</th><th>Descrição</th><th>Código NFe</th><th>Cód. barras</th>
+          <th>RND</th><th>N.Fábrica</th><th>Linha</th><th>Segmento</th><th>Loja</th>
+        </tr></thead>
+        <tbody>${resultados.map(linhaItem).join("")}</tbody>
+      </table>
+    </div>
+    <div class="paginacao">
+      <button class="btn-pagina" id="btnGrupoAnterior" type="button" ${pagina === 0 ? "disabled" : ""}>← Anterior</button>
+      <span class="info">Página ${pagina + 1} de ${totalPaginas.toLocaleString("pt-BR")}</span>
+      <button class="btn-pagina" id="btnGrupoProxima" type="button" ${pagina + 1 >= totalPaginas ? "disabled" : ""}>Próxima →</button>
+    </div>`;
+  area.querySelectorAll(".item-linha").forEach((el) => {
+    el.addEventListener("click", () => selecionarItem(Number(el.dataset.linha)));
+  });
+  $("btnGrupoAnterior")?.addEventListener("click", () => listarGrupo(pagina - 1));
+  $("btnGrupoProxima")?.addEventListener("click", () => listarGrupo(pagina + 1));
+}
+
+/* ================= histórico ================= */
+async function carregarHistorico() {
+  try {
+    const dados = await api(
+      "/rest/v1/correcoes_itens?select=criado_em,campo,valor_antes,valor_depois," +
+      "itens_correcoes(codigo,descricao_produto,descricao_categoria)" +
+      "&order=criado_em.desc&limit=15");
+    if (!dados.length) {
+      $("areaHistorico").innerHTML =
+        '<p class="hint">Nenhuma correção registrada ainda. A primeira que você salvar aparece aqui.</p>';
+      return;
+    }
+    $("areaHistorico").innerHTML = dados.map((h) => {
+      const item = h.itens_correcoes || {};
+      const data = new Date(h.criado_em).toLocaleString("pt-BR");
+      return `<div class="hist-linha">
+        <span class="hist-data">${esc(data)}</span>
+        <strong>${esc(item.codigo || "")}</strong>
+        <span>${esc(item.descricao_produto || "")}</span>
+        <span class="seta">${esc(ROTULOS_CAMPOS[h.campo] || h.campo)}:</span>
+        <span>${esc(h.valor_antes || "(vazio)")}</span>
+        <span class="seta">→</span>
+        <span class="valor-novo">${esc(h.valor_depois || "")}</span>
+      </div>`;
+    }).join("");
+  } catch (e) {
+    $("areaHistorico").innerHTML =
+      '<p class="hint">Não consegui carregar o histórico agora (' + esc(e.message) + ").</p>";
+  }
+}
+
+/* ================= eventos ================= */
+$("btnEntrar").addEventListener("click", entrar);
+$("inpSenha").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(); });
+$("btnSair").addEventListener("click", sair);
+$("btnBuscar").addEventListener("click", buscar);
+$("inpBusca").addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); });
+["fltGrupo", "fltLinha", "fltSegmento"].forEach((id) =>
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); }));
+$("btnLimparFiltros").addEventListener("click", () => {
+  $("fltGrupo").value = ""; $("fltLinha").value = "";
+  $("fltSegmento").value = ""; $("fltLoja").value = "";
+  $("fltGrupo").focus();
+});
+$("tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tab");
+  if (!btn) return;
+  tipoBusca = btn.dataset.tipo;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("ativa", t === btn));
+  $("inpBusca").focus();
+});
+
+[1,2,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].forEach((loja) => {
+  const op = document.createElement("option");
+  op.value = String(loja);
+  op.textContent = "Loja " + loja;
+  $("fltLoja").appendChild(op);
+});
+
+document.querySelectorAll(".aba-principal").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".aba-principal").forEach((b) =>
+      b.classList.toggle("ativa", b === btn));
+    const grupo = btn.dataset.aba === "grupo";
+    $("abaBusca").classList.toggle("hidden", grupo);
+    $("abaGrupo").classList.toggle("hidden", !grupo);
+    $("areaDetalhe").innerHTML = "";
+    itemSelecionado = null;
+    (grupo ? $("inpGrupo") : $("inpBusca")).focus();
+  });
+});
+ligarSugestoesGrupo($("inpGrupo"), () => listarGrupo(0));
+ligarSugestoesGrupo($("fltGrupo"), () => $("inpBusca").focus());
+ligarSugestoesLista($("fltLinha"), LINHAS, "linha");
+ligarSugestoesLista($("fltSegmento"), SEGMENTOS, "segmento");
+$("btnListarGrupo").addEventListener("click", () => listarGrupo(0));
+["inpGrupo", "inpFiltroGrupo"].forEach((id) =>
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") listarGrupo(0); }));
+
+restaurarSessao();
+</script>
+</body>
+</html>
