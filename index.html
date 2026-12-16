@@ -1214,16 +1214,17 @@ function renderizarGrupo() {
       <span class="info">Página ${pagina + 1} de ${totalPaginas.toLocaleString("pt-BR")}</span>
       <button class="btn-pagina" id="btnGrupoProxima" type="button" ${pagina + 1 >= totalPaginas ? "disabled" : ""}>Próxima →</button>
     </div>`}`;
-  // Linhas entram em lotes para grupo grande não travar a tela
+  // Linhas entram em lotes para grupo grande não travar a tela;
+  // um único ouvinte de clique na tabela (delegação), sem procurar linha a linha
   const corpo = $("corpoGrupo");
+  corpo.addEventListener("click", (e) => {
+    const el = e.target.closest(".item-linha");
+    if (el) selecionarItem(Number(el.dataset.linha));
+  });
   let i = 0;
   const lote = () => {
     const parte = resultados.slice(i, i + 600);
     corpo.insertAdjacentHTML("beforeend", parte.map(linhaItem).join(""));
-    parte.forEach((item) => {
-      const el = corpo.querySelector(`.item-linha[data-linha="${item.linha_planilha}"]`);
-      el?.addEventListener("click", () => selecionarItem(item.linha_planilha));
-    });
     i += parte.length;
     if (i < resultados.length) requestAnimationFrame(lote);
   };
@@ -1352,7 +1353,8 @@ async function conferirImportacao() {
     }
 
     const mudancas = [], naoEncontrados = [], ambiguos = [];
-    let semMudanca = 0, semChave = 0;
+    const mudancaPorItem = new Map();
+    let semMudanca = 0, semChave = 0, duplicadas = 0;
     for (const reg of linhas) {
       const k = normalizar(reg[chave]);
       if (!k) { semChave++; continue; }
@@ -1366,11 +1368,31 @@ async function conferirImportacao() {
         const atual = String(item[campo] ?? "").trim();
         if (atual !== novo) camposMudam[campo] = { de: atual, para: novo };
       }
-      if (Object.keys(camposMudam).length) mudancas.push({ item, campos: camposMudam });
-      else semMudanca++;
+      if (!Object.keys(camposMudam).length) { semMudanca++; continue; }
+      // Mesmo item repetido na planilha: junta numa correção só, vale a última linha
+      const existente = mudancaPorItem.get(item.linha_planilha);
+      if (existente) {
+        duplicadas++;
+        for (const [campo, v] of Object.entries(camposMudam)) {
+          if (existente.campos[campo]) {
+            existente.campos[campo].para = v.para;
+            if (existente.campos[campo].para === existente.campos[campo].de)
+              delete existente.campos[campo];
+          } else existente.campos[campo] = v;
+        }
+        if (!Object.keys(existente.campos).length) {
+          mudancas.splice(mudancas.indexOf(existente), 1);
+          mudancaPorItem.delete(item.linha_planilha);
+          semMudanca++;
+        }
+      } else {
+        const nova = { item, campos: camposMudam };
+        mudancaPorItem.set(item.linha_planilha, nova);
+        mudancas.push(nova);
+      }
     }
     previaImportacao = { mudancas, naoEncontrados, ambiguos, semMudanca, semChave,
-                         totalLinhas: linhas.length };
+                         duplicadas, totalLinhas: linhas.length };
     mostrarMsg($("impMsg"), "", "ok");
     renderizarPreviaImportacao();
   } catch (e) {
@@ -1407,6 +1429,7 @@ function renderizarPreviaImportacao() {
     ${p.ambiguos.length ? `<p class="hint">Código aparece em mais de um item, por segurança foram pulados:
       ${p.ambiguos.slice(0, 20).map(esc).join(", ")}${p.ambiguos.length > 20 ? "..." : ""}</p>` : ""}
     ${p.semChave ? `<p class="hint">${p.semChave} linha(s) sem o código de identificação foram ignoradas.</p>` : ""}
+    ${p.duplicadas ? `<p class="hint">${p.duplicadas} linha(s) repetiam um item já listado: foram juntadas numa correção só, valendo a última linha.</p>` : ""}
     ${p.mudancas.length ? `
       <div class="tabela-wrap" style="max-height:46vh">
         <table class="itens-grupo" style="min-width:760px">
@@ -1446,11 +1469,18 @@ async function aplicarImportacao() {
         linha_planilha: m.item.linha_planilha, campo,
         valor_antes: v.de || null, valor_depois: v.para
       }));
-      await api("/rest/v1/correcoes_itens", { method: "POST", body: historico });
+      await api("/rest/v1/correcoes_itens", {
+        method: "POST",
+        headers: { "Prefer": "return=minimal" },
+        body: JSON.stringify(historico)
+      });
       const corpo = {};
       for (const [campo, v] of Object.entries(m.campos)) corpo[campo] = v.para;
-      await api("/rest/v1/itens_correcoes?linha_planilha=eq." + m.item.linha_planilha,
-        { method: "PATCH", body: corpo });
+      await api("/rest/v1/itens_correcoes?linha_planilha=eq." + m.item.linha_planilha, {
+        method: "PATCH",
+        headers: { "Prefer": "return=minimal" },
+        body: JSON.stringify(corpo)
+      });
       feitas++;
     } catch (e) {
       erros.push(m.item.codigo + ": " + e.message);
