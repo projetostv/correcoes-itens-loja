@@ -572,6 +572,10 @@
     white-space:nowrap}
   .selo-anexo svg{width:14px;height:14px}
   .sem-anexo{color:var(--muted);font-size:12px}
+
+  .btn-mini{border:1px solid var(--line);background:#fff;border-radius:9px;
+    padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+  .btn-mini.perigo{color:#b3261e;border-color:#f0b8b3}
 </style>
 </head>
 <body>
@@ -2345,7 +2349,7 @@ function renderizarCadastroDetalhe() {
       <div class="tabela-wrap" style="max-height:50vh;margin-top:14px">
         <table class="itens-grupo" style="min-width:980px">
           <thead><tr><th>Código</th><th>Descrição</th><th>Fornecedor</th><th>Aplicação</th><th>Código NFe</th>
-            <th>Cód. barras</th><th>RND</th><th>N.Fábrica</th><th>NCM</th><th>Grupo</th></tr></thead>
+            <th>Cód. barras</th><th>RND</th><th>N.Fábrica</th><th>NCM</th><th>Grupo</th><th>Apagar</th></tr></thead>
           <tbody>${itensDoCadastro.map((i) => `<tr class="item-linha" data-item-cad="${i.linha_planilha}"
               title="Clique para abrir o item">
             <td class="codigo">${valorOuVazio(i.codigo)}</td>
@@ -2358,6 +2362,12 @@ function renderizarCadastroDetalhe() {
             <td>${valorOuVazio(i.n_fabrica)}</td>
             <td>${valorOuVazio(i.ncm)}</td>
             <td>${valorOuVazio(i.categoria)} ${esc(i.descricao_categoria || "")}</td>
+            <td style="white-space:nowrap">
+              <button class="btn-mini" type="button" data-desvincular-item="${i.linha_planilha}"
+                title="Tira deste cadastro, mas o item continua no banco">Desvincular</button>
+              <button class="btn-mini perigo" type="button" data-apagar-item="${i.linha_planilha}"
+                title="Apaga o item do banco de vez">Apagar do banco</button>
+            </td>
           </tr>`).join("")}</tbody>
         </table>
       </div>` : '<p class="hint">Nenhum item vinculado ainda. Importe a ficha para eles aparecerem aqui.</p>'}
@@ -2389,6 +2399,16 @@ function renderizarCadastroDetalhe() {
   ligarArrastar($("inpFicha"), "inpFicha", conferirFicha);
   $("btnFichaIA")?.addEventListener("click", organizarFichaIA);
   $("btnModeloFicha")?.addEventListener("click", baixarModeloImportacao);
+  document.querySelectorAll("[data-desvincular-item]").forEach((btn) =>
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      removerItemCadastro(Number(btn.dataset.desvincularItem), false);
+    }));
+  document.querySelectorAll("[data-apagar-item]").forEach((btn) =>
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      removerItemCadastro(Number(btn.dataset.apagarItem), true);
+    }));
   $("areaCadastroDetalhe").querySelectorAll("[data-item-cad]").forEach((el) =>
     el.addEventListener("click", () => {
       const item = itensDoCadastro.find((i) => i.linha_planilha === Number(el.dataset.itemCad));
@@ -3068,6 +3088,33 @@ async function salvarArquivoCadastro() {
   } catch (e) {
     mostrarMsg($("arquivoMsg"), "Erro ao salvar: " + e.message, "erro");
   } finally { $("btnSalvarArquivo").disabled = false; }
+}
+
+async function removerItemCadastro(linhaPlanilha, apagarDoBanco) {
+  const item = itensDoCadastro.find((i) => i.linha_planilha === linhaPlanilha);
+  const nome = item ? item.codigo + " — " + (item.descricao_produto || "") : "";
+  const pergunta = apagarDoBanco
+    ? "Apagar " + nome + " DO BANCO de vez?\n\nEle some da busca, do grupo e de todos os cadastros. Não tem como desfazer."
+    : "Tirar " + nome + " deste cadastro?\n\nO item continua no banco, só sai desta ficha.";
+  if (!confirm(pergunta)) return;
+  try {
+    if (apagarDoBanco) {
+      await api("/rest/v1/cadastro_itens?linha_planilha=eq." + linhaPlanilha,
+        { method: "DELETE" });
+      await api("/rest/v1/itens_correcoes?linha_planilha=eq." + linhaPlanilha,
+        { method: "DELETE" });
+    } else {
+      await api("/rest/v1/cadastro_itens?cadastro_id=eq." + cadastroAberto.id +
+        "&linha_planilha=eq." + linhaPlanilha, { method: "DELETE" });
+    }
+    itensDoCadastro = itensDoCadastro.filter((i) => i.linha_planilha !== linhaPlanilha);
+    renderizarCadastroDetalhe();
+    carregarCadastros();
+    mostrarMsg($("cadDetalheMsg"), apagarDoBanco
+      ? "Item apagado do banco." : "Item tirado deste cadastro.", "ok");
+  } catch (e) {
+    mostrarMsg($("cadDetalheMsg"), "Erro ao apagar: " + e.message, "erro");
+  }
 }
 
 async function aplicarFicha() {
