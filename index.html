@@ -1295,7 +1295,8 @@ const COLUNAS_IMPORTACAO = [
   ["linha", "Linha"], ["segmento", "Segmento"], ["loja", "Loja"]
 ];
 const ALIAS_IMPORTACAO = {
-  codigo: "codigo", codigodoitem: "codigo", coditem: "codigo",
+  codigo: "codigo", codigodoitem: "codigo", coditem: "codigo", nn: "codigo",
+  reffab: "n_fabrica", cbarra: "codigo_barras",
   descricao: "descricao_produto", descricaodoproduto: "descricao_produto",
   descricaoproduto: "descricao_produto", produto: "descricao_produto",
   codigonfe: "codigo_nfe", nfe: "codigo_nfe",
@@ -1371,16 +1372,28 @@ async function conferirImportacao() {
   try {
     const matriz = await lerPlanilhaImportacao(arquivo);
     if (matriz.length < 2) throw new Error("A planilha não tem linhas de dados além do cabeçalho.");
-    const campos = matriz[0].map((h) => ALIAS_IMPORTACAO[chaveCabecalho(h)] || null);
-    if (!campos.includes(chave))
+    let cabIdx = -1, campos = null;
+    for (let i = 0; i < Math.min(6, matriz.length); i++) {
+      const tentativa = matriz[i].map((h) => {
+        const k = chaveCabecalho(h);
+        if (/^aplicacao\d*$/.test(k)) return "aplicacao";
+        return ALIAS_IMPORTACAO[k] || null;
+      });
+      if (tentativa.includes(chave)) { cabIdx = i; campos = tentativa; break; }
+    }
+    if (cabIdx < 0)
       throw new Error("Não achei a coluna de identificação (" +
         (ROTULOS_CAMPOS[chave] || chave) + ") no cabeçalho da planilha. " +
         "Confira os nomes das colunas ou baixe o modelo.");
     const linhas = [];
-    for (const celulas of matriz.slice(1)) {
+    for (const celulas of matriz.slice(cabIdx + 1)) {
       const reg = {};
       campos.forEach((campo, idx) => {
-        if (campo) reg[campo] = String(celulas[idx] ?? "").trim();
+        if (!campo) return;
+        const valor = String(celulas[idx] ?? "").trim();
+        if (!valor) return;
+        reg[campo] = campo === "aplicacao" && reg.aplicacao
+          ? reg.aplicacao + " · " + valor : valor;
       });
       if (Object.values(reg).some((v) => v !== "")) linhas.push(reg);
     }
