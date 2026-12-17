@@ -392,6 +392,50 @@
     border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:#f6f9fe}
   .arquivo-linha .nome{font-weight:800;flex:1;min-width:200px;word-break:break-all}
   .arquivo-linha .info{color:var(--muted);font-size:13px}
+
+  #abaCadastros.guia-aberta > .card.busca-card,
+  #abaCadastros.guia-aberta > #areaCadastros{display:none}
+  .btn-voltar{margin-bottom:14px}
+
+  .guia-grade{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:22px;align-items:start}
+  .guia-importacoes{border:1px solid var(--line);border-radius:18px;background:#f6f9fe;padding:18px}
+  .guia-importacoes .correcao{border-top:0;margin-top:0;padding-top:0}
+  .guia-importacoes .correcao + .correcao{border-top:1px dashed var(--line);margin-top:18px;padding-top:18px}
+  .guia-importacoes input[type=file]{width:100%}
+  .guia-importacoes .imp-linha{flex-direction:column;align-items:stretch}
+  .guia-importacoes .imp-linha button{width:100%}
+  @media (max-width:1100px){.guia-grade{grid-template-columns:1fr}}
+
+  .meses-rolagem{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 14px;
+    scrollbar-width:thin;cursor:grab}
+  .mes-chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:999px;padding:11px 20px;font-weight:800;font-size:15px;white-space:nowrap}
+  .mes-chip.ativa{background:linear-gradient(120deg,#2563eb,#0ea5b7);color:#fff;border-color:transparent}
+  .analises-rolagem{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 16px;
+    scrollbar-width:thin;align-items:stretch}
+  .analise-card{flex:0 0 430px;max-width:88vw}
+  @media (max-width:760px){.analise-card{flex-basis:86vw}}
+  .barra-linha{display:grid;grid-template-columns:130px 1fr 64px;gap:10px;align-items:center;
+    padding:7px 0;font-size:14px}
+  .barra-linha .rotulo-barra{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .barra-trilho{background:#e8effe;border-radius:999px;height:16px;overflow:hidden}
+  .barra-cheia{height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#0ea5b7)}
+  .barra-linha .valor-barra{font-weight:900;text-align:right;color:var(--blue-dark)}
+
+  .mes-carrossel{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .mes-seta{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
+    background:#fff;font-size:22px;font-weight:900;color:var(--blue-dark);cursor:pointer}
+  .mes-seta:disabled{opacity:.3;cursor:default}
+  .mes-rolagem{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;
+    scrollbar-width:none;cursor:grab}
+  .mes-rolagem::-webkit-scrollbar{display:none}
+  .mes-pagina{flex:0 0 100%;scroll-snap-align:center;text-align:center;
+    font-size:26px;font-weight:900;text-transform:capitalize;padding:10px 0;color:var(--blue-dark)}
+  .analise-abas{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .analise-aba{border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:999px;padding:11px 20px;font-weight:800;font-size:15px}
+  .analise-aba.ativa{background:linear-gradient(120deg,#2563eb,#0ea5b7);color:#fff;border-color:transparent}
+  #areaAnalises .analise-card{flex:1;max-width:none}
 </style>
 </head>
 <body>
@@ -457,6 +501,7 @@
       <button class="aba-principal" type="button" data-aba="importacao"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Importar correções</button>
       <button class="aba-principal" type="button" data-aba="cadastros"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9.5 11h5M9.5 14.5h5"/></svg> Cadastros</button>
       <button class="aba-principal" type="button" data-aba="ia"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> Organizar ficha com IA</button>
+      <button class="aba-principal" type="button" data-aba="analises"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg> Análises</button>
       <button class="aba-principal" type="button" data-aba="historico"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg> Correções recentes</button>
       <p class="abas-rodape">155.968 itens na base.<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
@@ -517,6 +562,24 @@
 
       <div class="busca-opcoes">
         <label><input type="checkbox" id="chkParcial"> Se não achar exato, buscar por parte do número</label>
+      </div>
+
+      <div class="filtros">
+        <p class="filtros-titulo">Buscar por mais de um dado <span>— preencha dois ou mais, ex.: RND + NCM, e só aparece item que bate com todos</span></p>
+        <div class="filtros-grid">
+          <div><label for="cmbRnd">RND</label>
+            <input class="field" id="cmbRnd" type="text" autocomplete="off"></div>
+          <div><label for="cmbNcm">NCM</label>
+            <input class="field" id="cmbNcm" type="text" autocomplete="off"
+                   placeholder="Ex.: 8483.50.90"></div>
+          <div><label for="cmbNfe">Código NFe</label>
+            <input class="field" id="cmbNfe" type="text" autocomplete="off"></div>
+          <div><label for="cmbBarras">Código de barras</label>
+            <input class="field" id="cmbBarras" type="text" autocomplete="off"></div>
+          <div><label for="cmbFabrica">N.Fábrica</label>
+            <input class="field" id="cmbFabrica" type="text" autocomplete="off"></div>
+          <button class="btn-buscar" id="btnBuscarCombinado" type="button">Buscar combinando</button>
+        </div>
       </div>
 
       <div class="filtros">
@@ -640,7 +703,7 @@
         <div id="cadResumo"></div>
         <div class="cad-filtros">
           <div><label for="cadBusca">Buscar em tudo</label>
-            <input class="field" id="cadBusca" type="text" placeholder="Fornecedor, solicitante, observação..." autocomplete="off"></div>
+            <input class="field" id="cadBusca" type="text" placeholder="Fornecedor, comprador, observação..." autocomplete="off"></div>
           <div><label for="cadEmpresa">Empresa</label>
             <select class="field" id="cadEmpresa"><option value="">Todas</option>
               <option>BO</option><option>NE</option><option>NE/BO</option></select></div>
@@ -652,8 +715,12 @@
               <option>Davis</option><option>Tony</option><option value="__sem__">Sem responsável</option></select></div>
           <div><label for="cadFornecedor">Fornecedor</label>
             <input class="field" id="cadFornecedor" type="text" list="listaFornecedoresCad" autocomplete="off"></div>
-          <div><label for="cadSolicitante">Solicitante</label>
+          <div><label for="cadSolicitante">Comprador</label>
             <input class="field" id="cadSolicitante" type="text" list="listaSolicitantesCad" autocomplete="off"></div>
+          <div><label for="cadMes">Mês</label>
+            <select class="field" id="cadMes">
+              <option value="">Todos os meses</option>
+            </select></div>
           <div><label for="cadDe">Solicitado de</label>
             <input class="field" id="cadDe" type="date"></div>
           <div><label for="cadAte">Até</label>
@@ -693,6 +760,21 @@
     </div>
 
     <div id="areaDetalhe"></div>
+
+    <div id="abaAnalises" class="hidden">
+      <div class="card busca-card">
+        <p class="busca-titulo">Análises mensais</p>
+        <p class="busca-sub">Arraste o mês pro lado, de um em um, e escolha a área.</p>
+        <div class="mes-carrossel">
+          <button class="mes-seta" id="btnMesAnterior" type="button" aria-label="Mês anterior">‹</button>
+          <div class="mes-rolagem" id="analiseMeses"></div>
+          <button class="mes-seta" id="btnMesProximo" type="button" aria-label="Próximo mês">›</button>
+        </div>
+        <div id="analiseResumo"></div>
+        <div class="analise-abas" id="analiseAbas"></div>
+      </div>
+      <div id="areaAnalises" style="margin-top:16px"></div>
+    </div>
 
     <div id="abaHistorico" class="hidden">
       <div class="card historico">
@@ -1008,6 +1090,39 @@ async function buscar() {
   } finally {
     $("btnBuscar").disabled = false;
   }
+}
+
+async function buscarCombinado() {
+  const dados = [
+    ["rnd", $("cmbRnd").value], ["codigo_nfe", $("cmbNfe").value],
+    ["codigo_barras", $("cmbBarras").value], ["n_fabrica", $("cmbFabrica").value]
+  ].filter(([, v]) => v.trim());
+  const ncm = normalizar($("cmbNcm").value);
+  if (dados.length + (ncm ? 1 : 0) < 2)
+    return mostrarMsg($("buscaMsg"),
+      "Preencha pelo menos dois dados, ex.: RND + NCM.", "aviso");
+  $("btnBuscarCombinado").disabled = true;
+  $("areaDetalhe").innerHTML = "";
+  try {
+    const condicoes = dados.map(([tipo, valor]) =>
+      `${CAMPOS_BUSCA[tipo].norm}.eq.${encodeURIComponent(normalizar(valor))}`);
+    if (!dados.length && ncm)
+      condicoes.push(`ncm.ilike.${encodeURIComponent("*" + ncm.slice(0, 4) + "*")}`);
+    let encontrados = await consultarItens([...condicoes, ...condicoesFiltros()]);
+    if (ncm)
+      encontrados = encontrados.filter((i) => normalizar(i.ncm || "") === ncm);
+    encontrados.forEach((item) => {
+      item._achouPor = [...dados.map(([t]) => CAMPOS_BUSCA[t].rotulo),
+        ...(ncm ? ["NCM"] : [])];
+    });
+    resultados = encontrados;
+    renderizarResultados("dados combinados", false);
+    mostrarMsg($("buscaMsg"), encontrados.length
+      ? encontrados.length + " item(ns) batendo com todos os dados."
+      : "Nenhum item bate com todos esses dados juntos.", encontrados.length ? "ok" : "aviso");
+  } catch (e) {
+    mostrarMsg($("buscaMsg"), "Erro na busca: " + e.message, "erro");
+  } finally { $("btnBuscarCombinado").disabled = false; }
 }
 
 function renderizarResultados(termo, parcialUsado) {
@@ -1834,7 +1949,18 @@ async function carregarCadastros() {
     };
     preencher("listaFornecedoresCad", cadastros.map((c) => c.fornecedor));
     preencher("listaSolicitantesCad", cadastros.map((c) => c.solicitante));
-    preencher("listaCompradores", cadastros.map((c) => c.comprador));
+    const mesesCad = [...new Set(cadastros.flatMap((c) =>
+      [c.data_solicitada, c.data_conclusao].filter(Boolean)
+        .map((d) => String(d).slice(0, 7))))].sort().reverse();
+    const mesAtual = $("cadMes").value;
+    $("cadMes").innerHTML = '<option value="">Todos os meses</option>' +
+      mesesCad.map((ym) => {
+        const [a, m] = ym.split("-");
+        const nome = new Date(Number(a), Number(m) - 1, 1)
+          .toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+        return `<option value="${ym}">${nome}</option>`;
+      }).join("");
+    $("cadMes").value = mesAtual;
     mostrarMsg($("cadMsg"), "", "ok");
     renderizarCadastros();
   } catch (e) {
@@ -1853,16 +1979,19 @@ function cadastrosFiltrados() {
   const fornecedor = nomeUnificado($("cadFornecedor").value);
   const solicitante = nomeUnificado($("cadSolicitante").value);
   const de = $("cadDe").value, ate = $("cadAte").value;
+  const mes = $("cadMes").value;
   return cadastros.filter((c) => {
     if (empresa && c.empresa !== empresa) return false;
     if (status && nomeUnificado(c.status) !== status) return false;
     if (responsavel === "__sem__" ? c.responsavel : (responsavel && c.responsavel !== responsavel)) return false;
     if (fornecedor && !nomeUnificado(c.fornecedor).includes(fornecedor)) return false;
     if (solicitante && !nomeUnificado(c.solicitante).includes(solicitante)) return false;
+    if (mes && String(c.data_solicitada || "").slice(0, 7) !== mes &&
+        String(c.data_conclusao || "").slice(0, 7) !== mes) return false;
     if (de && (!c.data_solicitada || c.data_solicitada < de)) return false;
     if (ate && (!c.data_solicitada || c.data_solicitada > ate)) return false;
     if (busca) {
-      const tudo = nomeUnificado([c.empresa, c.fornecedor, c.solicitante, c.comprador, c.acao,
+      const tudo = nomeUnificado([c.empresa, c.fornecedor, c.solicitante, c.acao,
         c.responsavel, c.status, c.observacao].join(" "));
       if (!tudo.includes(busca)) return false;
     }
@@ -1893,7 +2022,7 @@ function renderizarCadastros() {
        Clique numa linha para abrir.</p>
     <div class="tabela-wrap">
       <table class="itens-grupo" style="min-width:900px">
-        <thead><tr><th>Solicitado</th><th>Empresa</th><th>Fornecedor</th><th>Solicitante</th>
+        <thead><tr><th>Solicitado</th><th>Empresa</th><th>Fornecedor</th><th>Comprador</th>
           <th>Qtd.</th><th>Responsável</th><th>Status</th><th>Conclusão</th><th>Itens no banco</th></tr></thead>
         <tbody>${lista.map((c) => {
           const st = statusCadastro(c);
@@ -1940,7 +2069,7 @@ async function abrirCadastro(id) {
 function novoCadastro() {
   cadastroAberto = {
     id: null, empresa: "BO", data_solicitada: new Date().toISOString().slice(0, 10),
-    data_conclusao: "", fornecedor: "", solicitante: "", comprador: "", acao: "CADASTRO",
+    data_conclusao: "", fornecedor: "", solicitante: "", acao: "CADASTRO",
     quantidade: "", responsavel: "Tony", status: "Pendente", observacao: ""
   };
   itensDoCadastro = [];
@@ -1972,22 +2101,26 @@ function selectCadastro(campo, rotulo, opcoes) {
 
 function renderizarCadastroDetalhe() {
   const c = cadastroAberto;
+  $("abaCadastros").classList.toggle("guia-aberta", !!c);
   if (!c) { $("areaCadastroDetalhe").innerHTML = ""; return; }
   const st = statusCadastro(c);
   $("areaCadastroDetalhe").innerHTML = `
+  <button class="btn-secundario btn-voltar" id="btnVoltarCadastros" type="button">
+    ← Voltar pros cadastros</button>
   <div class="card detalhe">
     <span class="status-pill ${st.classe}">${st.texto}</span>
     <h2 style="margin-top:8px">${c.id ? "Cadastro — " + esc(c.fornecedor || "") : "Novo cadastro"}</h2>
     <p class="hint" style="margin:0 0 14px">Altere qualquer informação e salve.
        Nomes são unificados automaticamente (SABÓ vira SABO).</p>
+    <div class="guia-grade">
+    <div>
     <div class="campos">
       ${selectCadastro("empresa", "Empresa", ["BO", "NE", "NE/BO"])}
       ${campoCadastro("data_solicitada", "Data solicitada", "date")}
       ${campoCadastro("data_conclusao", "Data de conclusão", "date")}
       ${campoCadastro("fornecedor", "Fornecedor (você digita)", "text",
         'list="listaFornecedoresCad" placeholder="Digite o fornecedor"')}
-      ${campoCadastro("solicitante", "Solicitante", "text", 'list="listaSolicitantesCad"')}
-      ${campoCadastro("comprador", "Comprador", "text", 'list="listaCompradores" placeholder="Escolha ou digite"')}
+      ${campoCadastro("solicitante", "Comprador", "text", 'list="listaSolicitantesCad" placeholder="Escolha ou digite"')}
       ${campoCadastro("acao", "Ação")}
       ${campoCadastro("quantidade", "Quantidade de itens", "number", 'min="0"')}
       ${selectCadastro("responsavel", "Responsável", ["Davis", "Tony"])}
@@ -2005,8 +2138,10 @@ function renderizarCadastroDetalhe() {
       </div>
       <div id="cadDetalheMsg"></div>
     </div>
+    </div>
 
     ${c.id ? `
+    <aside class="guia-importacoes">
     <div class="correcao">
       <h3>Ficha recebida do comprador</h3>
       <p>Salve aqui a ficha do jeito que ela chegou — bagunçada mesmo, do e-mail.
@@ -2022,7 +2157,7 @@ function renderizarCadastroDetalhe() {
     </div>
 
     <div class="correcao">
-      <h3>Itens deste cadastro (${itensDoCadastro.length})</h3>
+      <h3>Importar itens da ficha</h3>
       <p>Importe a ficha do fornecedor do jeito que ela vem (N/N, descrição, REFFAB, RND, Nfe,
          C-BARRA, NCM, aplicação). Item novo entra no banco; item que já existe é
          <strong>só vinculado, sem alterar</strong> o que já está cadastrado.</p>
@@ -2034,6 +2169,12 @@ function renderizarCadastroDetalhe() {
       </div>
       <div id="fichaMsg"></div>
       <div id="areaFicha"></div>
+    </div>
+    </aside>
+    </div>
+
+    <div class="correcao">
+      <h3>Itens importados da ficha (${itensDoCadastro.length})</h3>
       ${itensDoCadastro.length ? `
       <div class="tabela-wrap" style="max-height:50vh;margin-top:14px">
         <table class="itens-grupo" style="min-width:980px">
@@ -2054,13 +2195,20 @@ function renderizarCadastroDetalhe() {
           </tr>`).join("")}</tbody>
         </table>
       </div>` : '<p class="hint">Nenhum item vinculado ainda. Importe a ficha para eles aparecerem aqui.</p>'}
-    </div>` : '<p class="hint" style="margin-top:14px">Salve o cadastro primeiro para poder importar os itens dele.</p>'}
+    </div>` : '</div><p class="hint" style="margin-top:14px">Salve o cadastro primeiro para poder importar os itens dele.</p>'}
   </div>`;
+  $("btnVoltarCadastros").addEventListener("click", () => {
+    cadastroAberto = null; itensDoCadastro = [];
+    renderizarCadastroDetalhe();
+    renderizarCadastros();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   $("btnSalvarCadastro").addEventListener("click", () => salvarCadastro());
   $("btnFecharCadastro").addEventListener("click", () => {
     cadastroAberto = null; itensDoCadastro = [];
-    $("areaCadastroDetalhe").innerHTML = "";
+    renderizarCadastroDetalhe();
     renderizarCadastros();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
   $("btnConcluirCadastro")?.addEventListener("click", () => {
     $("cad-edit-status").value = "CONCLUÍDO";
@@ -2092,7 +2240,6 @@ function coletarCadastro() {
   });
   corpo.fornecedor = nomeUnificado(corpo.fornecedor);
   corpo.solicitante = nomeUnificado(corpo.solicitante) || null;
-  corpo.comprador = nomeUnificado(corpo.comprador) || null;
   corpo.acao = nomeUnificado(corpo.acao) || "CADASTRO";
   corpo.empresa = corpo.empresa || null;
   corpo.data_solicitada = corpo.data_solicitada || null;
@@ -2841,7 +2988,7 @@ async function carregarInicio() {
   const agora = new Date();
   const hora = agora.getHours();
   $("inicioSaudacao").textContent =
-    (hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite") + ", Tony! ";
+    (hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite") + "! ";
   $("inicioData").textContent = agora.toLocaleDateString("pt-BR",
     { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   try {
@@ -2853,9 +3000,11 @@ async function carregarInicio() {
     const itensCadastrados = cadastros
       .filter((c) => nomeUnificado(c.status) === "CONCLUIDO")
       .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
+    const itensPendentes = pendentes
+      .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
     $("inicioNumeros").innerHTML = `
       <button class="inicio-num ${pendentes.length ? "alerta" : ""}" type="button" data-ir="cadastros">
-        <strong>${pendentes.length}</strong><span>cadastros pendentes${semResp ? " · " + semResp + " sem responsável" : ""}</span></button>
+        <strong>${pendentes.length}</strong><span>cadastros pendentes · ${itensPendentes.toLocaleString("pt-BR")} itens pendentes${semResp ? " · " + semResp + " sem responsável" : ""}</span></button>
       <button class="inicio-num" type="button" data-ir="cadastros">
         <strong>${itensCadastrados.toLocaleString("pt-BR")}</strong><span>itens cadastrados</span></button>
       <button class="inicio-num" type="button" data-ir="cadastros">
@@ -2907,6 +3056,147 @@ async function carregarInicio() {
   }
 }
 
+/* ================= análises ================= */
+let mesAnalise = "", areaAnalise = "mes-responsavel", mesesAnalise = [];
+const AREAS_ANALISE = [
+  ["mes-responsavel", "Itens por mês e responsável"],
+  ["comprador-fabrica", "Comprador e fábrica"]
+];
+function nomeMesAnalise(ym) {
+  const [a, m] = ym.split("-");
+  return new Date(Number(a), Number(m) - 1, 1)
+    .toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+}
+async function carregarAnalises() {
+  if (!cadastros.length) await carregarCadastros();
+  mesesAnalise = [...new Set(cadastros.flatMap((c) =>
+    [c.data_conclusao, c.data_solicitada].filter(Boolean)
+      .map((d) => String(d).slice(0, 7))))].sort();
+  if (!mesesAnalise.length)
+    mesesAnalise = [new Date().toISOString().slice(0, 7)];
+  if (!mesAnalise || !mesesAnalise.includes(mesAnalise))
+    mesAnalise = mesesAnalise[mesesAnalise.length - 1];
+  const rolagem = $("analiseMeses");
+  rolagem.innerHTML = mesesAnalise.map((ym) =>
+    `<div class="mes-pagina" data-mes-pagina="${ym}">${nomeMesAnalise(ym)}</div>`).join("");
+  rolagem.scrollLeft = mesesAnalise.indexOf(mesAnalise) * rolagem.clientWidth;
+  let temporizador = null;
+  rolagem.onscroll = () => {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => {
+      const indice = Math.round(rolagem.scrollLeft / rolagem.clientWidth);
+      const ym = mesesAnalise[Math.max(0, Math.min(mesesAnalise.length - 1, indice))];
+      if (ym && ym !== mesAnalise) { mesAnalise = ym; renderizarAnalises(); }
+    }, 120);
+  };
+  const moverMes = (passo) => {
+    const indice = mesesAnalise.indexOf(mesAnalise) + passo;
+    if (indice < 0 || indice >= mesesAnalise.length) return;
+    rolagem.scrollTo({ left: indice * rolagem.clientWidth, behavior: "smooth" });
+  };
+  $("btnMesAnterior").onclick = () => moverMes(-1);
+  $("btnMesProximo").onclick = () => moverMes(1);
+  $("analiseAbas").innerHTML = AREAS_ANALISE.map(([id, nome]) => `
+    <button type="button" class="analise-aba ${id === areaAnalise ? "ativa" : ""}"
+            data-area-analise="${id}">${nome}</button>`).join("");
+  document.querySelectorAll("[data-area-analise]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      areaAnalise = btn.dataset.areaAnalise;
+      carregarAnalises();
+    }));
+  renderizarAnalises();
+}
+function barrasAnalise(titulo, subtitulo, pares, unidade, clicavel) {
+  const maior = Math.max(1, ...pares.map((p) => p[1]));
+  return `<div class="card analise-card">
+    <p class="busca-titulo">${titulo}</p>
+    <p class="busca-sub">${subtitulo}</p>
+    ${pares.length ? pares.slice(0, 15).map(([nome, valor]) => `
+      <div class="barra-linha" ${clicavel ? `data-${clicavel}-analise="${esc(nome)}" style="cursor:pointer" title="Clique pra ver mais"` : `title="${esc(nome)}: ${valor.toLocaleString("pt-BR")} ${unidade}"`}>
+        <span class="rotulo-barra">${esc(nome)}</span>
+        <span class="barra-trilho"><span class="barra-cheia"
+          style="display:block;width:${Math.max(3, Math.round(valor / maior * 100))}%"></span></span>
+        <span class="valor-barra">${valor.toLocaleString("pt-BR")}</span>
+      </div>`).join("")
+      : '<p class="hint">Nada neste mês.</p>'}
+  </div>`;
+}
+function agruparAnalise(lista, chave, valor) {
+  const mapa = {};
+  for (const c of lista) {
+    const nome = chave(c) || "Sem informação";
+    mapa[nome] = (mapa[nome] || 0) + valor(c);
+  }
+  return Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+}
+function renderizarAnalises() {
+  const indice = mesesAnalise.indexOf(mesAnalise);
+  $("btnMesAnterior").disabled = indice <= 0;
+  $("btnMesProximo").disabled = indice >= mesesAnalise.length - 1;
+  const concluidosMes = cadastros.filter((c) =>
+    nomeUnificado(c.status) === "CONCLUIDO" &&
+    String(c.data_conclusao || "").slice(0, 7) === mesAnalise);
+  const solicitadosMes = cadastros.filter((c) =>
+    String(c.data_solicitada || "").slice(0, 7) === mesAnalise);
+  const itensMes = concluidosMes.reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
+  $("analiseResumo").innerHTML = `<div class="imp-resumo">
+    <div class="imp-num"><strong>${itensMes.toLocaleString("pt-BR")}</strong>
+      <span>itens cadastrados no mês</span></div>
+    <div class="imp-num"><strong>${concluidosMes.length}</strong>
+      <span>cadastros concluídos no mês</span></div>
+    <div class="imp-num"><strong>${solicitadosMes.length}</strong>
+      <span>cadastros solicitados no mês</span></div>
+  </div>`;
+  if (areaAnalise === "mes-responsavel") {
+    $("areaAnalises").innerHTML = '<div class="analises-rolagem">' +
+      barrasAnalise("Itens cadastrados por mês",
+        "Quantidade concluída em " + nomeMesAnalise(mesAnalise),
+        [[nomeMesAnalise(mesAnalise), itensMes]], "itens") +
+      barrasAnalise("Itens por responsável",
+        "Quantidade de itens cadastrados em " + nomeMesAnalise(mesAnalise),
+        agruparAnalise(concluidosMes, (c) => c.responsavel || "Sem responsável",
+          (c) => Number(c.quantidade) || 0), "itens") +
+      "</div>";
+  } else {
+    $("areaAnalises").innerHTML = '<div class="analises-rolagem">' +
+      barrasAnalise("Comprador que mais mandou itens",
+        "Itens concluídos em " + nomeMesAnalise(mesAnalise),
+        agruparAnalise(concluidosMes, (c) => nomeUnificado(c.solicitante),
+          (c) => Number(c.quantidade) || 0), "itens", "comprador") +
+      barrasAnalise("Fábrica que mais cadastrou",
+        "Quantidade de itens cadastrados em " + nomeMesAnalise(mesAnalise),
+        agruparAnalise(concluidosMes, (c) => nomeUnificado(c.fornecedor),
+          (c) => Number(c.quantidade) || 0), "itens", "fabrica") +
+      '</div><div id="detalheFabricaAnalise"></div>';
+    document.querySelectorAll("[data-fabrica-analise]").forEach((linha) =>
+      linha.addEventListener("click", () => {
+        const fabrica = linha.dataset.fabricaAnalise;
+        const daFabrica = concluidosMes.filter((c) =>
+          nomeUnificado(c.fornecedor) === fabrica);
+        const compradores = agruparAnalise(daFabrica,
+          (c) => nomeUnificado(c.solicitante), (c) => Number(c.quantidade) || 0);
+        $("detalheFabricaAnalise").innerHTML =
+          barrasAnalise("Comprador — " + fabrica,
+            "Quem mandou os itens desta fábrica em " + nomeMesAnalise(mesAnalise),
+            compradores, "itens");
+        $("detalheFabricaAnalise").scrollIntoView({ behavior: "smooth" });
+      }));
+    document.querySelectorAll("[data-comprador-analise]").forEach((linha) =>
+      linha.addEventListener("click", () => {
+        const comprador = linha.dataset.compradorAnalise;
+        const doComprador = concluidosMes.filter((c) =>
+          nomeUnificado(c.solicitante) === comprador);
+        const fabricas = agruparAnalise(doComprador,
+          (c) => nomeUnificado(c.fornecedor), (c) => Number(c.quantidade) || 0);
+        $("detalheFabricaAnalise").innerHTML =
+          barrasAnalise("Fábricas — " + comprador,
+            "Fábricas e quantidade de itens em " + nomeMesAnalise(mesAnalise),
+            fabricas, "itens");
+        $("detalheFabricaAnalise").scrollIntoView({ behavior: "smooth" });
+      }));
+  }
+}
+
 /* ================= histórico ================= */
 async function carregarHistorico() {
   try {
@@ -2943,6 +3233,11 @@ $("btnEntrar").addEventListener("click", entrar);
 $("inpSenha").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(); });
 $("btnSair").addEventListener("click", sair);
 $("btnBuscar").addEventListener("click", buscar);
+  $("btnBuscarCombinado").addEventListener("click", buscarCombinado);
+  ["cmbRnd", "cmbNcm", "cmbNfe", "cmbBarras", "cmbFabrica"].forEach((id) =>
+    $(id).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") buscarCombinado();
+    }));
 $("inpBusca").addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); });
 ["fltGrupo", "fltLinha", "fltSegmento"].forEach((id) =>
   $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); }));
@@ -2975,7 +3270,9 @@ function irParaAba(aba) {
   $("abaImportacao").classList.toggle("hidden", aba !== "importacao");
   $("abaCadastros").classList.toggle("hidden", aba !== "cadastros");
   $("abaIA").classList.toggle("hidden", aba !== "ia");
+  $("abaAnalises").classList.toggle("hidden", aba !== "analises");
   $("abaHistorico").classList.toggle("hidden", aba !== "historico");
+  if (aba === "analises") carregarAnalises();
   if (aba === "inicio") carregarInicio();
   if (aba === "historico") carregarHistorico();
   if (aba === "cadastros" && !cadastros.length) carregarCadastros();
@@ -3032,7 +3329,7 @@ $("selQtdGrupo").addEventListener("change", () => {
   if ($("inpGrupo").value.trim()) listarGrupo(0);
 });
 ["cadBusca", "cadEmpresa", "cadStatus", "cadResponsavel",
- "cadFornecedor", "cadSolicitante", "cadDe", "cadAte"].forEach((id) => {
+ "cadFornecedor", "cadSolicitante", "cadMes", "cadDe", "cadAte"].forEach((id) => {
   $(id).addEventListener("input", renderizarCadastros);
   $(id).addEventListener("change", renderizarCadastros);
 });
@@ -3068,7 +3365,7 @@ document.addEventListener("drop", (e) => e.preventDefault());
 $("btnModeloIA").addEventListener("click", baixarModeloImportacao);
 $("btnLimparCad").addEventListener("click", () => {
   ["cadBusca", "cadEmpresa", "cadStatus", "cadResponsavel",
-   "cadFornecedor", "cadSolicitante", "cadDe", "cadAte"]
+   "cadFornecedor", "cadSolicitante", "cadMes", "cadDe", "cadAte"]
     .forEach((id) => { $(id).value = ""; });
   renderizarCadastros();
 });
