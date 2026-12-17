@@ -529,6 +529,24 @@
   #cortina{transition:opacity .8s ease}
   #cortina.aberta{opacity:0}
   #cortina.aberta .lado{transform:none}
+
+  .dash-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
+  .dash-kpi{background:linear-gradient(150deg,#0d2f66,#123f86);color:#fff;border-radius:18px;
+    padding:18px;box-shadow:0 14px 30px rgba(8,26,61,.25)}
+  .dash-kpi strong{display:block;font-size:34px;line-height:1}
+  .dash-kpi span{color:#b9d2fb;font-weight:700;font-size:13px}
+  .dash-kpi.claro{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .dash-kpi.claro span{color:var(--muted)}
+  .dash-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:900px){.dash-cols{grid-template-columns:1fr}}
+  .rosca{width:190px;height:190px;border-radius:50%;margin:8px auto;
+    display:flex;align-items:center;justify-content:center}
+  .rosca-centro{width:118px;height:118px;border-radius:50%;background:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .rosca-centro strong{font-size:28px;line-height:1}
+  .rosca-centro span{font-size:12px;color:var(--muted);font-weight:700}
+  .legenda{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:13px;font-weight:700}
+  .ponto{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
 </style>
 </head>
 <body>
@@ -873,6 +891,7 @@
           <button class="mes-seta" id="btnMesProximo" type="button" aria-label="Próximo mês">›</button>
         </div>
         <div id="analiseResumo"></div>
+        <div id="analiseDashboard"></div>
         <div class="analise-abas" id="analiseAbas"></div>
       </div>
       <div id="areaAnalises" style="margin-top:16px"></div>
@@ -3259,6 +3278,55 @@ function renderizarAnalises() {
     <div class="imp-num"><strong>${solicitadosMes.length}</strong>
       <span>cadastros solicitados no mês</span></div>
   </div>`;
+  const pendentesDash = cadastros.filter((c) =>
+    nomeUnificado(c.status) !== "CONCLUIDO");
+  const itensPendentesDash = pendentesDash
+    .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
+  const concluidosTotal = cadastros.filter((c) =>
+    nomeUnificado(c.status) === "CONCLUIDO").length;
+  const pctConcluido = cadastros.length
+    ? Math.round(concluidosTotal / cadastros.length * 100) : 0;
+  const topComprador = agruparAnalise(concluidosMes,
+    (c) => nomeUnificado(c.solicitante), (c) => Number(c.quantidade) || 0)[0];
+  const topFabrica = agruparAnalise(concluidosMes,
+    (c) => nomeUnificado(c.fornecedor), (c) => Number(c.quantidade) || 0)[0];
+  const topResponsavel = agruparAnalise(concluidosMes,
+    (c) => c.responsavel || "Sem responsável", (c) => Number(c.quantidade) || 0)[0];
+  const ultimosMeses = mesesAnalise.slice(-6).map((ym) => [nomeMesAnalise(ym),
+    cadastros.filter((c) => nomeUnificado(c.status) === "CONCLUIDO" &&
+      String(c.data_conclusao || "").slice(0, 7) === ym)
+      .reduce((n, c) => n + (Number(c.quantidade) || 0), 0)]);
+  $("analiseDashboard").innerHTML = `
+    <div class="dash-grade">
+      <div class="dash-kpi"><strong>${itensMes.toLocaleString("pt-BR")}</strong>
+        <span>itens cadastrados no mês</span></div>
+      <div class="dash-kpi"><strong>${concluidosMes.length}</strong>
+        <span>cadastros concluídos no mês</span></div>
+      <div class="dash-kpi claro"><strong>${pendentesDash.length}</strong>
+        <span>cadastros pendentes · ${itensPendentesDash.toLocaleString("pt-BR")} itens</span></div>
+      <div class="dash-kpi claro"><strong>${pctConcluido}%</strong>
+        <span>de todos os cadastros concluídos</span></div>
+      <div class="dash-kpi claro"><strong>${esc(topComprador?.[0] || "—")}</strong>
+        <span>comprador do mês · ${(topComprador?.[1] || 0).toLocaleString("pt-BR")} itens</span></div>
+      <div class="dash-kpi claro"><strong>${esc(topFabrica?.[0] || "—")}</strong>
+        <span>fábrica do mês · ${(topFabrica?.[1] || 0).toLocaleString("pt-BR")} itens</span></div>
+      <div class="dash-kpi claro"><strong>${esc(topResponsavel?.[0] || "—")}</strong>
+        <span>responsável do mês · ${(topResponsavel?.[1] || 0).toLocaleString("pt-BR")} itens</span></div>
+    </div>
+    <div class="dash-cols">
+      ${barrasAnalise("Últimos meses", "Itens concluídos por mês", ultimosMeses, "itens")}
+      <div class="card analise-card">
+        <p class="busca-titulo">Situação dos cadastros</p>
+        <p class="busca-sub">Todos os cadastros da base</p>
+        <div class="rosca" style="background:conic-gradient(#0ea5b7 0 ${pctConcluido}%, #f59e0b ${pctConcluido}% 100%)">
+          <div class="rosca-centro"><strong>${pctConcluido}%</strong><span>concluídos</span></div>
+        </div>
+        <div class="legenda">
+          <span><i class="ponto" style="background:#0ea5b7"></i>Concluídos ${concluidosTotal}</span>
+          <span><i class="ponto" style="background:#f59e0b"></i>Pendentes ${pendentesDash.length}</span>
+        </div>
+      </div>
+    </div>`;
   if (areaAnalise === "mes-responsavel") {
     $("areaAnalises").innerHTML = '<div class="analises-rolagem">' +
       barrasAnalise("Itens cadastrados por mês",
