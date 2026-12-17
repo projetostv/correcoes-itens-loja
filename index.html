@@ -436,6 +436,30 @@
     border-radius:999px;padding:11px 20px;font-weight:800;font-size:15px}
   .analise-aba.ativa{background:linear-gradient(120deg,#2563eb,#0ea5b7);color:#fff;border-color:transparent}
   #areaAnalises .analise-card{flex:1;max-width:none}
+
+  /* menu lateral em tela cheia + conteudo ocupando a tela */
+  main{max-width:none;margin:0;padding:20px 24px 40px}
+  .header-in,footer{max-width:none}
+  .layout{display:block}
+  .abas-principais{position:fixed;left:0;top:0;bottom:0;width:238px;z-index:60;
+    border-radius:0;overflow-y:auto;padding:86px 14px 18px}
+  .conteudo{margin-left:238px;min-width:0}
+  header{margin-left:238px}
+  footer{margin-left:238px}
+  @media (max-width:900px){
+    header,footer{margin-left:0}
+    .conteudo{margin-left:0}
+    main{padding:14px 12px 110px}
+    .abas-principais{left:0;right:0;top:auto;bottom:0;width:auto;height:74px;
+      flex-direction:row;align-items:stretch;gap:2px;overflow-x:auto;overflow-y:hidden;
+      padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+      border-radius:18px 18px 0 0}
+    .abas-titulo,.abas-rodape{display:none}
+    .aba-principal{flex:1 0 64px;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;gap:3px;text-align:center;padding:6px 2px;
+      font-size:10px;line-height:1.15;border-radius:12px}
+    .aba-principal svg{width:22px;height:22px}
+  }
 </style>
 </head>
 <body>
