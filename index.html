@@ -547,6 +547,31 @@
   .rosca-centro span{font-size:12px;color:var(--muted);font-weight:700}
   .legenda{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:13px;font-weight:700}
   .ponto{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+
+  /* menu embaixo quando a tela diminui */
+  @media (max-width:1500px){
+    header,footer{margin-left:0 !important}
+    .conteudo{margin-left:0 !important}
+    main{padding:14px 12px 116px !important}
+    .abas-principais{position:fixed !important;left:0 !important;right:0 !important;
+      top:auto !important;bottom:0 !important;width:auto !important;height:78px !important;
+      flex-direction:row !important;align-items:stretch !important;gap:2px !important;
+      overflow-x:auto !important;overflow-y:hidden !important;z-index:80 !important;
+      padding:8px 6px calc(8px + env(safe-area-inset-bottom)) !important;
+      border-radius:18px 18px 0 0 !important}
+    .abas-titulo,.abas-rodape{display:none !important}
+    .aba-principal{flex:1 0 66px !important;display:flex !important;
+      flex-direction:column !important;align-items:center !important;
+      justify-content:center !important;gap:3px !important;text-align:center !important;
+      padding:6px 2px !important;font-size:10px !important;line-height:1.15 !important}
+    .aba-principal svg{width:22px !important;height:22px !important}
+  }
+
+  .selo-anexo{display:inline-flex;align-items:center;gap:5px;background:#e6f4ea;color:#137333;
+    border:1px solid #a8dab5;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;
+    white-space:nowrap}
+  .selo-anexo svg{width:14px;height:14px}
+  .sem-anexo{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -2044,7 +2069,7 @@ async function aplicarImportacao() {
 
 /* ================= acompanhamento de cadastros ================= */
 let cadastros = [];
-let contagemItensCadastro = {};
+let contagemItensCadastro = {}, anexosCadastro = {};
 let cadastroAberto = null;
 let itensDoCadastro = [];
 let previaFicha = null;
@@ -2074,6 +2099,13 @@ async function carregarCadastros() {
     contagemItensCadastro = {};
     for (const v of vinculos)
       contagemItensCadastro[v.cadastro_id] = (contagemItensCadastro[v.cadastro_id] || 0) + 1;
+    try {
+      const arquivos = await api("/rest/v1/cadastro_arquivos" +
+        "?select=cadastro_id,nome&order=criado_em.desc&limit=5000");
+      anexosCadastro = {};
+      for (const a of arquivos)
+        (anexosCadastro[a.cadastro_id] ||= []).push(a.nome);
+    } catch (e) { anexosCadastro = {}; }
     const preencher = (id, valores) => {
       $(id).innerHTML = [...new Set(valores.filter(Boolean))].sort()
         .map((v) => `<option value="${esc(v)}">`).join("");
@@ -2154,7 +2186,7 @@ function renderizarCadastros() {
     <div class="tabela-wrap">
       <table class="itens-grupo" style="min-width:900px">
         <thead><tr><th>Solicitado</th><th>Empresa</th><th>Fornecedor</th><th>Comprador</th>
-          <th>Qtd.</th><th>Responsável</th><th>Status</th><th>Conclusão</th><th>Itens no banco</th></tr></thead>
+          <th>Qtd.</th><th>Responsável</th><th>Status</th><th>Conclusão</th><th>Itens no banco</th><th>Arquivo do comprador</th></tr></thead>
         <tbody>${lista.map((c) => {
           const st = statusCadastro(c);
           return `<tr class="item-linha ${cadastroAberto?.id === c.id ? "selecionado" : ""}"
@@ -2168,6 +2200,9 @@ function renderizarCadastros() {
             <td><span class="status-pill ${st.classe}">${st.texto}</span></td>
             <td>${dataBR(c.data_conclusao)}</td>
             <td>${contagemItensCadastro[c.id] || 0}</td>
+            <td>${anexosCadastro[c.id]?.length
+              ? `<span class="selo-anexo" title="${esc(anexosCadastro[c.id].join(", "))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Anexado${anexosCadastro[c.id].length > 1 ? " (" + anexosCadastro[c.id].length + ")" : ""}</span>`
+              : '<span class="sem-anexo">sem anexo</span>'}</td>
           </tr>`;
         }).join("")}</tbody>
       </table>
@@ -3002,6 +3037,7 @@ async function excluirArquivoCadastro(id) {
     await api("/rest/v1/cadastro_arquivos?id=eq." + id, { method: "DELETE" });
     mostrarMsg($("arquivoMsg"), "Ficha excluída.", "ok");
     carregarArquivosCadastro();
+    carregarCadastros();
   } catch (e) { mostrarMsg($("arquivoMsg"), "Erro: " + e.message, "erro"); }
 }
 async function salvarArquivoCadastro() {
@@ -3028,6 +3064,7 @@ async function salvarArquivoCadastro() {
     $("inpArquivoRecebido").value = "";
     mostrarMsg($("arquivoMsg"), "Ficha salva neste cadastro.", "ok");
     carregarArquivosCadastro();
+    carregarCadastros();
   } catch (e) {
     mostrarMsg($("arquivoMsg"), "Erro ao salvar: " + e.message, "erro");
   } finally { $("btnSalvarArquivo").disabled = false; }
