@@ -1739,7 +1739,8 @@ function renderizarCadastroDetalhe() {
       ${selectCadastro("empresa", "Empresa", ["BO", "NE", "NE/BO"])}
       ${campoCadastro("data_solicitada", "Data solicitada", "date")}
       ${campoCadastro("data_conclusao", "Data de conclusão", "date")}
-      ${campoCadastro("fornecedor", "Fornecedor", "text", 'list="listaFornecedoresCad"')}
+      ${campoCadastro("fornecedor", "Fornecedor (você digita)", "text",
+        'list="listaFornecedoresCad" placeholder="Digite o fornecedor"')}
       ${campoCadastro("solicitante", "Solicitante", "text", 'list="listaSolicitantesCad"')}
       ${campoCadastro("acao", "Ação")}
       ${campoCadastro("quantidade", "Quantidade de itens", "number", 'min="0"')}
@@ -1774,12 +1775,13 @@ function renderizarCadastroDetalhe() {
       ${itensDoCadastro.length ? `
       <div class="tabela-wrap" style="max-height:50vh;margin-top:14px">
         <table class="itens-grupo" style="min-width:980px">
-          <thead><tr><th>Código</th><th>Descrição</th><th>Aplicação</th><th>Código NFe</th>
+          <thead><tr><th>Código</th><th>Descrição</th><th>Fornecedor</th><th>Aplicação</th><th>Código NFe</th>
             <th>Cód. barras</th><th>RND</th><th>N.Fábrica</th><th>NCM</th><th>Grupo</th></tr></thead>
           <tbody>${itensDoCadastro.map((i) => `<tr class="item-linha" data-item-cad="${i.linha_planilha}"
               title="Clique para abrir o item">
             <td class="codigo">${valorOuVazio(i.codigo)}</td>
             <td class="desc">${esc(i.descricao_produto || "")}</td>
+            <td>${esc(c.fornecedor || "—")}</td>
             <td style="white-space:normal;min-width:220px">${esc(i.aplicacao || "—")}</td>
             <td>${valorOuVazio(i.codigo_nfe)}</td>
             <td>${valorOuVazio(i.codigo_barras)}</td>
@@ -1960,6 +1962,11 @@ function renderizarPreviaFicha() {
       <div class="imp-num"><strong>${p.novos.length}</strong><span>novos (entram no banco)</span></div>
       <div class="imp-num"><strong>${p.jaExistem.length}</strong><span>já existem (só vincula)</span></div>
     </div>
+    <div class="campos" style="margin-top:6px">
+      <div class="campo"><label class="rotulo" for="ficha-fornecedor">Fornecedor (você coloca)</label>
+        <input class="field edit-campo" id="ficha-fornecedor" list="listaFornecedoresCad"
+               placeholder="Digite o fornecedor" value="${esc(cadastroAberto.fornecedor || "")}"></div>
+    </div>
     ${p.novos.length ? `
     <p class="hint">Dados que os itens novos recebem (confira o grupo da ficha):</p>
     <div class="campos">
@@ -2020,6 +2027,14 @@ async function aplicarFicha() {
     $("btnCancelarFicha").disabled = false;
     return;
   }
+  const fornecedorManual = nomeUnificado($("ficha-fornecedor")?.value);
+  if (!fornecedorManual) {
+    mostrarMsg($("fichaMsg"), "Informe o fornecedor antes de importar.", "aviso");
+    $("ficha-fornecedor")?.focus();
+    $("btnAplicarFicha").disabled = false;
+    $("btnCancelarFicha").disabled = false;
+    return;
+  }
   const padroes = {};
   for (const campo of ["categoria", "descricao_categoria", "linha", "segmento", "loja"]) {
     const el = $("ficha-" + campo);
@@ -2062,6 +2077,7 @@ async function aplicarFicha() {
     await api("/rest/v1/cadastros_acompanhamento?id=eq." + cadastroAberto.id, {
       method: "PATCH", headers: { "Prefer": "return=minimal" },
       body: JSON.stringify({ quantidade: totalVinculados.length,
+                             fornecedor: fornecedorManual,
                              atualizado_em: new Date().toISOString() })
     });
   } catch (e) {
