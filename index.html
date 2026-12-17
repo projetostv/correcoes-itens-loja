@@ -213,6 +213,16 @@
   .imp-num span{font-size:12px;color:var(--muted);font-weight:700}
   .imp-num.alerta{background:#fef3c7}.imp-num.alerta strong{color:#92400e}
   progress{width:100%;height:18px;accent-color:var(--blue)}
+  .cad-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .cad-filtros label{margin:0 0 5px}
+  .cad-filtros .field{padding:10px 12px}
+  .status-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+  .status-pendente{background:#fef3c7;color:#92400e}
+  .status-andamento{background:#dbeafe;color:#1e40af}
+  .status-concluido{background:#dcfce7;color:#166534}
+  .btn-perigo{background:#fff;border:1px solid #fca5a5;color:#b91c1c;border-radius:12px;
+              padding:12px 16px;font-weight:800}
+  .btn-perigo:hover{background:#fef2f2}
   .estado{text-align:center;color:var(--muted);padding:44px 20px;font-size:15px;line-height:1.6}
   .estado .icone{font-size:36px;display:block;margin-bottom:10px}
   footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px;line-height:1.6}
@@ -286,6 +296,7 @@
       <button class="aba-principal ativa" type="button" data-aba="busca">🔎 Buscar item</button>
       <button class="aba-principal" type="button" data-aba="grupo">🗂️ Itens do grupo</button>
       <button class="aba-principal" type="button" data-aba="importacao">📥 Importar correções</button>
+      <button class="aba-principal" type="button" data-aba="cadastros">📋 Cadastros</button>
       <p class="abas-rodape">155.968 itens na base.<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
     <div class="conteudo">
@@ -417,6 +428,46 @@
         <div id="impMsg"></div>
         <div id="areaImportacao"></div>
       </div>
+    </div>
+
+
+    <div id="abaCadastros" class="hidden">
+      <div class="card busca-card">
+        <p class="busca-titulo">Acompanhamento de cadastros</p>
+        <p class="busca-sub">Quem pediu, pra qual empresa, quem ficou responsável e se já concluiu.
+           Clique num cadastro para abrir, alterar qualquer informação e importar os itens dele pela ficha.</p>
+        <div id="cadResumo"></div>
+        <div class="cad-filtros">
+          <div><label for="cadBusca">Buscar em tudo</label>
+            <input class="field" id="cadBusca" type="text" placeholder="Fornecedor, solicitante, observação..." autocomplete="off"></div>
+          <div><label for="cadEmpresa">Empresa</label>
+            <select class="field" id="cadEmpresa"><option value="">Todas</option>
+              <option>BO</option><option>NE</option><option>NE/BO</option></select></div>
+          <div><label for="cadStatus">Status</label>
+            <select class="field" id="cadStatus"><option value="">Todos</option>
+              <option>Pendente</option><option>Em andamento</option><option>CONCLUÍDO</option></select></div>
+          <div><label for="cadResponsavel">Responsável</label>
+            <select class="field" id="cadResponsavel"><option value="">Todos</option>
+              <option>Davis</option><option>Tony</option></select></div>
+          <div><label for="cadFornecedor">Fornecedor</label>
+            <input class="field" id="cadFornecedor" type="text" list="listaFornecedoresCad" autocomplete="off"></div>
+          <div><label for="cadSolicitante">Solicitante</label>
+            <input class="field" id="cadSolicitante" type="text" list="listaSolicitantesCad" autocomplete="off"></div>
+          <div><label for="cadDe">Solicitado de</label>
+            <input class="field" id="cadDe" type="date"></div>
+          <div><label for="cadAte">Até</label>
+            <input class="field" id="cadAte" type="date"></div>
+        </div>
+        <datalist id="listaFornecedoresCad"></datalist>
+        <datalist id="listaSolicitantesCad"></datalist>
+        <div class="imp-linha">
+          <button class="btn-buscar" id="btnNovoCadastro" type="button">➕ Novo cadastro</button>
+          <button class="btn-secundario" id="btnLimparCad" type="button">Limpar filtros</button>
+        </div>
+        <div id="cadMsg"></div>
+      </div>
+      <div id="areaCadastros"></div>
+      <div id="areaCadastroDetalhe"></div>
     </div>
 
     <div id="areaDetalhe"></div>
@@ -786,7 +837,8 @@ const CAMPOS_ITEM = [
   ["descricao_categoria", "Descrição da categoria"],
   ["linha", "Linha"],
   ["segmento", "Segmento"],
-  ["loja", "Loja (origem)"]
+  ["loja", "Loja (origem)"],
+  ["aplicacao", "Aplicação"]
 ];
 const ROTULOS_CAMPOS = Object.fromEntries(CAMPOS_ITEM);
 
@@ -1255,7 +1307,7 @@ const ALIAS_IMPORTACAO = {
   ncm: "ncm",
   categoria: "categoria", grupo: "categoria", codigodacategoria: "categoria",
   descricaodacategoria: "descricao_categoria", nomedogrupo: "descricao_categoria",
-  linha: "linha", segmento: "segmento", loja: "loja"
+  linha: "linha", segmento: "segmento", loja: "loja", aplicacao: "aplicacao"
 };
 let previaImportacao = null;
 
@@ -1499,6 +1551,530 @@ async function aplicarImportacao() {
     erros.length ? "aviso" : "ok");
 }
 
+
+/* ================= acompanhamento de cadastros ================= */
+let cadastros = [];
+let contagemItensCadastro = {};
+let cadastroAberto = null;
+let itensDoCadastro = [];
+let previaFicha = null;
+
+function nomeUnificado(v) {
+  return String(v ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .trim().toUpperCase().replace(/\s+/g, " ");
+}
+function dataBR(iso) {
+  if (!iso) return "—";
+  const [a, m, d] = String(iso).slice(0, 10).split("-");
+  return d + "/" + m + "/" + a;
+}
+function statusCadastro(c) {
+  const st = nomeUnificado(c.status);
+  if (st === "CONCLUIDO") return { texto: "Concluído", classe: "status-concluido" };
+  if (st === "EM ANDAMENTO") return { texto: "Em andamento", classe: "status-andamento" };
+  return { texto: "Pendente", classe: "status-pendente" };
+}
+
+async function carregarCadastros() {
+  mostrarMsg($("cadMsg"), "Carregando cadastros...", "ok");
+  try {
+    cadastros = await api("/rest/v1/cadastros_acompanhamento?select=*" +
+      "&order=data_solicitada.desc.nullslast,id.desc&limit=2000");
+    const vinculos = await api("/rest/v1/cadastro_itens?select=cadastro_id&limit=10000");
+    contagemItensCadastro = {};
+    for (const v of vinculos)
+      contagemItensCadastro[v.cadastro_id] = (contagemItensCadastro[v.cadastro_id] || 0) + 1;
+    const preencher = (id, valores) => {
+      $(id).innerHTML = [...new Set(valores.filter(Boolean))].sort()
+        .map((v) => `<option value="${esc(v)}">`).join("");
+    };
+    preencher("listaFornecedoresCad", cadastros.map((c) => c.fornecedor));
+    preencher("listaSolicitantesCad", cadastros.map((c) => c.solicitante));
+    mostrarMsg($("cadMsg"), "", "ok");
+    renderizarCadastros();
+  } catch (e) {
+    if (e.status === 401) { sair(); mostrarMsg($("loginMsg"), "Sua sessão expirou. Entre de novo.", "aviso"); }
+    else mostrarMsg($("cadMsg"),
+      "Não consegui carregar os cadastros (" + e.message + "). " +
+      "Se a tabela ainda não foi criada, rode o SQL de cadastros no Supabase.", "erro");
+  }
+}
+
+function cadastrosFiltrados() {
+  const busca = nomeUnificado($("cadBusca").value);
+  const empresa = $("cadEmpresa").value;
+  const status = nomeUnificado($("cadStatus").value);
+  const responsavel = $("cadResponsavel").value;
+  const fornecedor = nomeUnificado($("cadFornecedor").value);
+  const solicitante = nomeUnificado($("cadSolicitante").value);
+  const de = $("cadDe").value, ate = $("cadAte").value;
+  return cadastros.filter((c) => {
+    if (empresa && c.empresa !== empresa) return false;
+    if (status && nomeUnificado(c.status) !== status) return false;
+    if (responsavel && c.responsavel !== responsavel) return false;
+    if (fornecedor && !nomeUnificado(c.fornecedor).includes(fornecedor)) return false;
+    if (solicitante && !nomeUnificado(c.solicitante).includes(solicitante)) return false;
+    if (de && (!c.data_solicitada || c.data_solicitada < de)) return false;
+    if (ate && (!c.data_solicitada || c.data_solicitada > ate)) return false;
+    if (busca) {
+      const tudo = nomeUnificado([c.empresa, c.fornecedor, c.solicitante, c.acao,
+        c.responsavel, c.status, c.observacao].join(" "));
+      if (!tudo.includes(busca)) return false;
+    }
+    return true;
+  });
+}
+
+function renderizarCadastros() {
+  const lista = cadastrosFiltrados();
+  const pendentes = cadastros.filter((c) => nomeUnificado(c.status) === "PENDENTE").length;
+  const andamento = cadastros.filter((c) => nomeUnificado(c.status) === "EM ANDAMENTO").length;
+  const concluidos = cadastros.filter((c) => nomeUnificado(c.status) === "CONCLUIDO").length;
+  const totalItens = cadastros.reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
+  $("cadResumo").innerHTML = `<div class="imp-resumo">
+    <div class="imp-num"><strong>${cadastros.length}</strong><span>cadastros</span></div>
+    <div class="imp-num ${pendentes ? "alerta" : ""}"><strong>${pendentes}</strong><span>pendentes</span></div>
+    <div class="imp-num"><strong>${andamento}</strong><span>em andamento</span></div>
+    <div class="imp-num"><strong>${concluidos}</strong><span>concluídos</span></div>
+    <div class="imp-num"><strong>${totalItens.toLocaleString("pt-BR")}</strong><span>itens no total</span></div>
+  </div>`;
+  if (!lista.length) {
+    $("areaCadastros").innerHTML = `<div class="estado"><span class="icone">📋</span>
+      Nenhum cadastro com esses filtros.</div>`;
+    return;
+  }
+  $("areaCadastros").innerHTML = `
+    <p class="resumo">Mostrando <strong>${lista.length}</strong> de ${cadastros.length} cadastro(s).
+       Clique numa linha para abrir.</p>
+    <div class="tabela-wrap">
+      <table class="itens-grupo" style="min-width:900px">
+        <thead><tr><th>Solicitado</th><th>Empresa</th><th>Fornecedor</th><th>Solicitante</th>
+          <th>Qtd.</th><th>Responsável</th><th>Status</th><th>Conclusão</th><th>Itens no banco</th></tr></thead>
+        <tbody>${lista.map((c) => {
+          const st = statusCadastro(c);
+          return `<tr class="item-linha ${cadastroAberto?.id === c.id ? "selecionado" : ""}"
+              data-cadastro="${c.id}" title="Clique para abrir">
+            <td>${dataBR(c.data_solicitada)}</td>
+            <td>${valorOuVazio(c.empresa)}</td>
+            <td class="desc">${esc(c.fornecedor || "")}</td>
+            <td>${valorOuVazio(c.solicitante)}</td>
+            <td>${c.quantidade ?? "—"}</td>
+            <td>${valorOuVazio(c.responsavel)}</td>
+            <td><span class="status-pill ${st.classe}">${st.texto}</span></td>
+            <td>${dataBR(c.data_conclusao)}</td>
+            <td>${contagemItensCadastro[c.id] || 0}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>
+    </div>`;
+  $("areaCadastros").querySelectorAll("[data-cadastro]").forEach((el) =>
+    el.addEventListener("click", () => abrirCadastro(Number(el.dataset.cadastro))));
+}
+
+async function abrirCadastro(id) {
+  const c = cadastros.find((x) => x.id === id);
+  if (!c) return;
+  cadastroAberto = c;
+  previaFicha = null;
+  renderizarCadastros();
+  $("areaCadastroDetalhe").innerHTML =
+    '<div class="card detalhe"><p class="hint">Abrindo cadastro...</p></div>';
+  try {
+    const vinculos = await api("/rest/v1/cadastro_itens?select=itens_correcoes(*)" +
+      "&cadastro_id=eq." + id + "&limit=5000");
+    itensDoCadastro = vinculos.map((v) => v.itens_correcoes).filter(Boolean)
+      .sort((a, b) => String(a.codigo).localeCompare(String(b.codigo)));
+  } catch (e) {
+    itensDoCadastro = [];
+    mostrarMsg($("cadMsg"), "Erro ao buscar os itens do cadastro: " + e.message, "erro");
+  }
+  renderizarCadastroDetalhe();
+  $("areaCadastroDetalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function novoCadastro() {
+  cadastroAberto = {
+    id: null, empresa: "BO", data_solicitada: new Date().toISOString().slice(0, 10),
+    data_conclusao: "", fornecedor: "", solicitante: "", acao: "CADASTRO",
+    quantidade: "", responsavel: "Tony", status: "Pendente", observacao: ""
+  };
+  itensDoCadastro = [];
+  previaFicha = null;
+  renderizarCadastroDetalhe();
+  $("areaCadastroDetalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("cad-edit-fornecedor")?.focus();
+}
+
+function campoCadastro(campo, rotulo, tipo = "text", extra = "") {
+  const c = cadastroAberto;
+  return `<div class="campo">
+    <label class="rotulo" for="cad-edit-${campo}">${rotulo}</label>
+    <input class="field edit-campo" id="cad-edit-${campo}" data-cad-campo="${campo}"
+           type="${tipo}" autocomplete="off" value="${esc(c[campo] ?? "")}" ${extra}>
+  </div>`;
+}
+function selectCadastro(campo, rotulo, opcoes) {
+  const atual = cadastroAberto[campo] ?? "";
+  const todas = [...new Set([atual, ...opcoes].filter((v) => v !== ""))];
+  return `<div class="campo">
+    <label class="rotulo" for="cad-edit-${campo}">${rotulo}</label>
+    <select class="field edit-campo" id="cad-edit-${campo}" data-cad-campo="${campo}">
+      <option value="">—</option>
+      ${todas.map((o) => `<option ${o === atual ? "selected" : ""}>${esc(o)}</option>`).join("")}
+    </select>
+  </div>`;
+}
+
+function renderizarCadastroDetalhe() {
+  const c = cadastroAberto;
+  if (!c) { $("areaCadastroDetalhe").innerHTML = ""; return; }
+  const st = statusCadastro(c);
+  $("areaCadastroDetalhe").innerHTML = `
+  <div class="card detalhe">
+    <span class="status-pill ${st.classe}">${st.texto}</span>
+    <h2 style="margin-top:8px">${c.id ? "Cadastro — " + esc(c.fornecedor || "") : "Novo cadastro"}</h2>
+    <p class="hint" style="margin:0 0 14px">Altere qualquer informação e salve.
+       Nomes são unificados automaticamente (SABÓ vira SABO).</p>
+    <div class="campos">
+      ${selectCadastro("empresa", "Empresa", ["BO", "NE", "NE/BO"])}
+      ${campoCadastro("data_solicitada", "Data solicitada", "date")}
+      ${campoCadastro("data_conclusao", "Data de conclusão", "date")}
+      ${campoCadastro("fornecedor", "Fornecedor", "text", 'list="listaFornecedoresCad"')}
+      ${campoCadastro("solicitante", "Solicitante", "text", 'list="listaSolicitantesCad"')}
+      ${campoCadastro("acao", "Ação")}
+      ${campoCadastro("quantidade", "Quantidade de itens", "number", 'min="0"')}
+      ${selectCadastro("responsavel", "Responsável", ["Davis", "Tony"])}
+      ${selectCadastro("status", "Status", ["Pendente", "Em andamento", "CONCLUÍDO"])}
+      ${campoCadastro("observacao", "Observação")}
+    </div>
+    <div class="correcao">
+      <div class="correcao-linha">
+        <button class="btn-salvar" id="btnSalvarCadastro" type="button">
+          ${c.id ? "Salvar alterações" : "Criar cadastro"}</button>
+        ${c.id && nomeUnificado(c.status) !== "CONCLUIDO" ?
+          '<button class="btn-secundario" id="btnConcluirCadastro" type="button">✅ Marcar como concluído hoje</button>' : ""}
+        ${c.id ? '<button class="btn-perigo" id="btnExcluirCadastro" type="button">Excluir cadastro</button>' : ""}
+        <button class="btn-copiar" id="btnFecharCadastro" type="button">Fechar</button>
+      </div>
+      <div id="cadDetalheMsg"></div>
+    </div>
+
+    ${c.id ? `
+    <div class="correcao">
+      <h3>Itens deste cadastro (${itensDoCadastro.length})</h3>
+      <p>Importe a ficha do fornecedor do jeito que ela vem (N/N, descrição, REFFAB, RND, Nfe,
+         C-BARRA, NCM, aplicação). Item novo entra no banco; item que já existe é
+         <strong>só vinculado, sem alterar</strong> o que já está cadastrado.</p>
+      <div class="imp-linha">
+        <input type="file" id="inpFicha" accept=".xlsx,.xls,.csv">
+        <button class="btn-buscar" id="btnPreviaFicha" type="button">Conferir ficha</button>
+      </div>
+      <div id="fichaMsg"></div>
+      <div id="areaFicha"></div>
+      ${itensDoCadastro.length ? `
+      <div class="tabela-wrap" style="max-height:50vh;margin-top:14px">
+        <table class="itens-grupo" style="min-width:980px">
+          <thead><tr><th>Código</th><th>Descrição</th><th>Aplicação</th><th>Código NFe</th>
+            <th>Cód. barras</th><th>RND</th><th>N.Fábrica</th><th>Grupo</th></tr></thead>
+          <tbody>${itensDoCadastro.map((i) => `<tr class="item-linha" data-item-cad="${i.linha_planilha}"
+              title="Clique para abrir o item">
+            <td class="codigo">${valorOuVazio(i.codigo)}</td>
+            <td class="desc">${esc(i.descricao_produto || "")}</td>
+            <td style="white-space:normal;min-width:220px">${esc(i.aplicacao || "—")}</td>
+            <td>${valorOuVazio(i.codigo_nfe)}</td>
+            <td>${valorOuVazio(i.codigo_barras)}</td>
+            <td>${valorOuVazio(i.rnd)}</td>
+            <td>${valorOuVazio(i.n_fabrica)}</td>
+            <td>${valorOuVazio(i.categoria)} ${esc(i.descricao_categoria || "")}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+      </div>` : '<p class="hint">Nenhum item vinculado ainda. Importe a ficha para eles aparecerem aqui.</p>'}
+    </div>` : '<p class="hint" style="margin-top:14px">Salve o cadastro primeiro para poder importar os itens dele.</p>'}
+  </div>`;
+  $("btnSalvarCadastro").addEventListener("click", () => salvarCadastro());
+  $("btnFecharCadastro").addEventListener("click", () => {
+    cadastroAberto = null; itensDoCadastro = [];
+    $("areaCadastroDetalhe").innerHTML = "";
+    renderizarCadastros();
+  });
+  $("btnConcluirCadastro")?.addEventListener("click", () => {
+    $("cad-edit-status").value = "CONCLUÍDO";
+    $("cad-edit-data_conclusao").value = new Date().toISOString().slice(0, 10);
+    salvarCadastro();
+  });
+  $("btnExcluirCadastro")?.addEventListener("click", excluirCadastro);
+  $("btnPreviaFicha")?.addEventListener("click", conferirFicha);
+  $("areaCadastroDetalhe").querySelectorAll("[data-item-cad]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const item = itensDoCadastro.find((i) => i.linha_planilha === Number(el.dataset.itemCad));
+      if (!item) return;
+      resultados = [item];
+      selecionarItem(item.linha_planilha);
+      $("areaDetalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+}
+
+function coletarCadastro() {
+  const corpo = {};
+  document.querySelectorAll("[data-cad-campo]").forEach((el) => {
+    corpo[el.dataset.cadCampo] = el.value.trim();
+  });
+  corpo.fornecedor = nomeUnificado(corpo.fornecedor);
+  corpo.solicitante = nomeUnificado(corpo.solicitante) || null;
+  corpo.acao = nomeUnificado(corpo.acao) || "CADASTRO";
+  corpo.empresa = corpo.empresa || null;
+  corpo.data_solicitada = corpo.data_solicitada || null;
+  corpo.data_conclusao = corpo.data_conclusao || null;
+  corpo.quantidade = corpo.quantidade === "" ? null : Number(corpo.quantidade);
+  corpo.responsavel = corpo.responsavel || null;
+  corpo.status = corpo.status || "Pendente";
+  corpo.observacao = corpo.observacao || null;
+  corpo.atualizado_em = new Date().toISOString();
+  return corpo;
+}
+
+async function salvarCadastro() {
+  const corpo = coletarCadastro();
+  if (!corpo.fornecedor)
+    return mostrarMsg($("cadDetalheMsg"), "Informe o fornecedor.", "aviso");
+  $("btnSalvarCadastro").disabled = true;
+  try {
+    let salvo;
+    if (cadastroAberto.id) {
+      [salvo] = await api("/rest/v1/cadastros_acompanhamento?id=eq." + cadastroAberto.id, {
+        method: "PATCH", headers: { "Prefer": "return=representation" },
+        body: JSON.stringify(corpo)
+      });
+    } else {
+      [salvo] = await api("/rest/v1/cadastros_acompanhamento", {
+        method: "POST", headers: { "Prefer": "return=representation" },
+        body: JSON.stringify(corpo)
+      });
+    }
+    await carregarCadastros();
+    await abrirCadastro(salvo.id);
+    mostrarMsg($("cadDetalheMsg"), "✅ Cadastro salvo.", "ok");
+  } catch (e) {
+    mostrarMsg($("cadDetalheMsg"), "Erro ao salvar: " + e.message, "erro");
+    $("btnSalvarCadastro").disabled = false;
+  }
+}
+
+async function excluirCadastro() {
+  if (!confirm("Excluir o cadastro de " + cadastroAberto.fornecedor + "?\n\n" +
+               "Os itens continuam no banco, só o acompanhamento e os vínculos somem."))
+    return;
+  try {
+    await api("/rest/v1/cadastros_acompanhamento?id=eq." + cadastroAberto.id,
+      { method: "DELETE", headers: { "Prefer": "return=minimal" } });
+    cadastroAberto = null; itensDoCadastro = [];
+    $("areaCadastroDetalhe").innerHTML = "";
+    await carregarCadastros();
+    mostrarMsg($("cadMsg"), "Cadastro excluído.", "ok");
+  } catch (e) {
+    mostrarMsg($("cadDetalheMsg"), "Erro ao excluir: " + e.message, "erro");
+  }
+}
+
+/* ---------- importar ficha do fornecedor ---------- */
+const ALIAS_FICHA = {
+  nn: "codigo", codigo: "codigo", codigodoitem: "codigo",
+  descricao: "descricao_produto", descricaodoproduto: "descricao_produto",
+  reffab: "n_fabrica", nfabrica: "n_fabrica", numerodefabrica: "n_fabrica",
+  rnd: "rnd", nfe: "codigo_nfe", codigonfe: "codigo_nfe",
+  cbarra: "codigo_barras", codigobarra: "codigo_barras",
+  codigodebarra: "codigo_barras", codigodebarras: "codigo_barras",
+  ncm: "ncm", categoria: "categoria", grupo: "categoria",
+  descricaodacategoria: "descricao_categoria", linha: "linha",
+  segmento: "segmento", loja: "loja"
+};
+
+async function conferirFicha() {
+  const arquivo = $("inpFicha").files[0];
+  previaFicha = null;
+  $("areaFicha").innerHTML = "";
+  if (!arquivo) return mostrarMsg($("fichaMsg"), "Selecione a ficha primeiro.", "aviso");
+  $("btnPreviaFicha").disabled = true;
+  mostrarMsg($("fichaMsg"), "Lendo a ficha e conferindo com o banco...", "ok");
+  try {
+    const matriz = await lerPlanilhaImportacao(arquivo);
+    let cabIdx = -1, campos = null;
+    for (let i = 0; i < Math.min(6, matriz.length); i++) {
+      const tentativa = matriz[i].map((h) => {
+        const chave = chaveCabecalho(h);
+        if (/^aplicacao\d*$/.test(chave)) return "aplicacao";
+        return ALIAS_FICHA[chave] || null;
+      });
+      if (tentativa.includes("codigo")) { cabIdx = i; campos = tentativa; break; }
+    }
+    if (cabIdx < 0)
+      throw new Error("Não achei a coluna do código (N/N) na ficha. Confira o cabeçalho.");
+    const itens = [];
+    for (const celulas of matriz.slice(cabIdx + 1)) {
+      const reg = {};
+      campos.forEach((campo, idx) => {
+        if (!campo) return;
+        const valor = String(celulas[idx] ?? "").trim();
+        if (!valor) return;
+        reg[campo] = campo === "aplicacao" && reg.aplicacao
+          ? reg.aplicacao + " · " + valor : valor;
+      });
+      if (reg.codigo) itens.push(reg);
+    }
+    if (!itens.length) throw new Error("Nenhum item com código na ficha.");
+    if (itens.length > 2000) throw new Error("Ficha com mais de 2.000 itens. Divida em partes.");
+
+    const chaves = [...new Set(itens.map((i) => normalizar(i.codigo)))];
+    const existentes = new Map();
+    for (let i = 0; i < chaves.length; i += 200) {
+      const lote = chaves.slice(i, i + 200);
+      const dados = await api("/rest/v1/itens_correcoes?select=*&codigo_norm=in.(" +
+        lote.map((v) => '"' + v + '"').join(",") + ")&limit=5000");
+      for (const item of dados) existentes.set(item.codigo_norm, item);
+    }
+    const novos = [], jaExistem = [];
+    for (const reg of itens) {
+      const existente = existentes.get(normalizar(reg.codigo));
+      if (existente) jaExistem.push({ reg, existente });
+      else novos.push(reg);
+    }
+    previaFicha = { novos, jaExistem, total: itens.length };
+    mostrarMsg($("fichaMsg"), "", "ok");
+    renderizarPreviaFicha();
+  } catch (e) {
+    if (e.status === 401) { sair(); mostrarMsg($("loginMsg"), "Sua sessão expirou. Entre de novo.", "aviso"); }
+    else mostrarMsg($("fichaMsg"), "Não deu para conferir a ficha: " + e.message, "erro");
+  } finally {
+    $("btnPreviaFicha").disabled = false;
+  }
+}
+
+function renderizarPreviaFicha() {
+  const p = previaFicha;
+  const referencia = p.jaExistem[0]?.existente || itensDoCadastro[0] || {};
+  const padrao = (campo, reserva) => esc(referencia[campo] || reserva || "");
+  $("areaFicha").innerHTML = `
+    <div class="imp-resumo">
+      <div class="imp-num"><strong>${p.total}</strong><span>itens na ficha</span></div>
+      <div class="imp-num"><strong>${p.novos.length}</strong><span>novos (entram no banco)</span></div>
+      <div class="imp-num"><strong>${p.jaExistem.length}</strong><span>já existem (só vincula)</span></div>
+    </div>
+    ${p.novos.length ? `
+    <p class="hint">Dados que os itens novos recebem (confira o grupo da ficha):</p>
+    <div class="campos">
+      <div class="campo"><label class="rotulo" for="ficha-categoria">Grupo / categoria</label>
+        <input class="field edit-campo" id="ficha-categoria" value="${padrao("categoria")}"></div>
+      <div class="campo"><label class="rotulo" for="ficha-descricao_categoria">Descrição da categoria</label>
+        <input class="field edit-campo" id="ficha-descricao_categoria"
+               value="${padrao("descricao_categoria", cadastroAberto.fornecedor + " -")}"></div>
+      <div class="campo"><label class="rotulo" for="ficha-linha">Linha</label>
+        <input class="field edit-campo" id="ficha-linha" value="${padrao("linha", cadastroAberto.fornecedor)}"></div>
+      <div class="campo"><label class="rotulo" for="ficha-segmento">Segmento</label>
+        <input class="field edit-campo" id="ficha-segmento" value="${padrao("segmento")}"></div>
+      <div class="campo"><label class="rotulo" for="ficha-loja">Loja (origem)</label>
+        <input class="field edit-campo" id="ficha-loja" value="${padrao("loja")}"></div>
+    </div>` : ""}
+    <div class="tabela-wrap" style="max-height:40vh;margin-top:14px">
+      <table class="itens-grupo" style="min-width:860px">
+        <thead><tr><th>Código</th><th>Descrição</th><th>Aplicação</th><th>Situação</th></tr></thead>
+        <tbody>
+          ${p.novos.slice(0, 100).map((i) => `<tr class="item-linha" style="cursor:default">
+            <td class="codigo">${esc(i.codigo)}</td><td class="desc">${esc(i.descricao_produto || "")}</td>
+            <td style="white-space:normal">${esc(i.aplicacao || "—")}</td>
+            <td><span class="status-pill status-andamento">Novo</span></td></tr>`).join("")}
+          ${p.jaExistem.slice(0, 100).map(({ reg }) => `<tr class="item-linha" style="cursor:default">
+            <td class="codigo">${esc(reg.codigo)}</td><td class="desc">${esc(reg.descricao_produto || "")}</td>
+            <td style="white-space:normal">${esc(reg.aplicacao || "—")}</td>
+            <td><span class="status-pill status-concluido">Já existe — só vincula</span></td></tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+    <div class="imp-linha">
+      <button class="btn-buscar" id="btnAplicarFicha" type="button">
+        Importar e vincular ${p.total} item(ns)</button>
+      <button class="btn-secundario" id="btnCancelarFicha" type="button">Cancelar</button>
+    </div>
+    <div id="fichaProgresso"></div>`;
+  $("btnAplicarFicha").addEventListener("click", aplicarFicha);
+  $("btnCancelarFicha").addEventListener("click", () => {
+    previaFicha = null;
+    $("areaFicha").innerHTML = "";
+    mostrarMsg($("fichaMsg"), "Importação da ficha cancelada. Nada foi alterado.", "aviso");
+  });
+}
+
+async function aplicarFicha() {
+  const p = previaFicha;
+  if (!p) return;
+  $("btnAplicarFicha").disabled = true;
+  $("btnCancelarFicha").disabled = true;
+  if (p.novos.length && !$("ficha-categoria").value.trim()) {
+    mostrarMsg($("fichaMsg"),
+      "Informe o grupo/categoria dos itens novos antes de importar — é ele que coloca cada item no grupo certo.",
+      "aviso");
+    $("ficha-categoria").focus();
+    $("btnAplicarFicha").disabled = false;
+    $("btnCancelarFicha").disabled = false;
+    return;
+  }
+  const padroes = {};
+  for (const campo of ["categoria", "descricao_categoria", "linha", "segmento", "loja"]) {
+    const el = $("ficha-" + campo);
+    if (el && el.value.trim()) padroes[campo] = el.value.trim();
+  }
+  let inseridos = 0;
+  const erros = [];
+  const vinculos = p.jaExistem.map(({ existente }) => ({
+    cadastro_id: cadastroAberto.id, linha_planilha: existente.linha_planilha
+  }));
+  for (const reg of p.novos) {
+    try {
+      const corpo = { ...padroes };
+      for (const campo of ["codigo", "descricao_produto", "rnd", "n_fabrica",
+                           "codigo_nfe", "ncm", "codigo_barras", "aplicacao",
+                           "categoria", "descricao_categoria", "linha", "segmento", "loja"])
+        if (reg[campo]) corpo[campo] = reg[campo];
+      const [novo] = await api("/rest/v1/itens_correcoes", {
+        method: "POST", headers: { "Prefer": "return=representation" },
+        body: JSON.stringify(corpo)
+      });
+      vinculos.push({ cadastro_id: cadastroAberto.id, linha_planilha: novo.linha_planilha });
+      inseridos++;
+    } catch (e) {
+      erros.push(reg.codigo + ": " + e.message);
+    }
+    $("fichaProgresso").innerHTML =
+      `<progress value="${inseridos + erros.length}" max="${p.novos.length || 1}"></progress>
+       <p class="hint">Inserindo itens novos: ${inseridos + erros.length} de ${p.novos.length}...</p>`;
+  }
+  try {
+    if (vinculos.length)
+      await api("/rest/v1/cadastro_itens", {
+        method: "POST",
+        headers: { "Prefer": "resolution=ignore-duplicates,return=minimal" },
+        body: JSON.stringify(vinculos)
+      });
+    const totalVinculados = await api("/rest/v1/cadastro_itens?select=linha_planilha" +
+      "&cadastro_id=eq." + cadastroAberto.id + "&limit=10000");
+    await api("/rest/v1/cadastros_acompanhamento?id=eq." + cadastroAberto.id, {
+      method: "PATCH", headers: { "Prefer": "return=minimal" },
+      body: JSON.stringify({ quantidade: totalVinculados.length,
+                             atualizado_em: new Date().toISOString() })
+    });
+  } catch (e) {
+    erros.push("vínculo: " + e.message);
+  }
+  previaFicha = null;
+  const id = cadastroAberto.id;
+  await carregarCadastros();
+  await abrirCadastro(id);
+  mostrarMsg($("fichaMsg"),
+    "✅ Ficha importada: " + inseridos + " item(ns) novo(s) no banco, " +
+    p.jaExistem.length + " já existia(m) e foi(ram) só vinculado(s)" +
+    (erros.length ? ". Falhas: " + erros.slice(0, 5).join(" · ") : "."),
+    erros.length ? "aviso" : "ok");
+}
+
 /* ================= histórico ================= */
 async function carregarHistorico() {
   try {
@@ -1566,6 +2142,8 @@ document.querySelectorAll(".aba-principal").forEach((btn) => {
     $("abaBusca").classList.toggle("hidden", aba !== "busca");
     $("abaGrupo").classList.toggle("hidden", aba !== "grupo");
     $("abaImportacao").classList.toggle("hidden", aba !== "importacao");
+    $("abaCadastros").classList.toggle("hidden", aba !== "cadastros");
+    if (aba === "cadastros" && !cadastros.length) carregarCadastros();
     $("areaDetalhe").innerHTML = "";
     itemSelecionado = null;
     if (aba === "grupo") $("inpGrupo").focus();
@@ -1581,6 +2159,18 @@ $("btnListarGrupo").addEventListener("click", () => listarGrupo(0));
   $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") listarGrupo(0); }));
 $("selQtdGrupo").addEventListener("change", () => {
   if ($("inpGrupo").value.trim()) listarGrupo(0);
+});
+["cadBusca", "cadEmpresa", "cadStatus", "cadResponsavel",
+ "cadFornecedor", "cadSolicitante", "cadDe", "cadAte"].forEach((id) => {
+  $(id).addEventListener("input", renderizarCadastros);
+  $(id).addEventListener("change", renderizarCadastros);
+});
+$("btnNovoCadastro").addEventListener("click", novoCadastro);
+$("btnLimparCad").addEventListener("click", () => {
+  ["cadBusca", "cadEmpresa", "cadStatus", "cadResponsavel",
+   "cadFornecedor", "cadSolicitante", "cadDe", "cadAte"]
+    .forEach((id) => { $(id).value = ""; });
+  renderizarCadastros();
 });
 $("btnModeloImp").addEventListener("click", baixarModeloImportacao);
 $("btnPreviaImp").addEventListener("click", conferirImportacao);
