@@ -448,7 +448,7 @@
               <option>Pendente</option><option>Em andamento</option><option>CONCLUÍDO</option></select></div>
           <div><label for="cadResponsavel">Responsável</label>
             <select class="field" id="cadResponsavel"><option value="">Todos</option>
-              <option>Davis</option><option>Tony</option></select></div>
+              <option>Davis</option><option>Tony</option><option value="__sem__">Sem responsável</option></select></div>
           <div><label for="cadFornecedor">Fornecedor</label>
             <input class="field" id="cadFornecedor" type="text" list="listaFornecedoresCad" autocomplete="off"></div>
           <div><label for="cadSolicitante">Solicitante</label>
@@ -1611,7 +1611,7 @@ function cadastrosFiltrados() {
   return cadastros.filter((c) => {
     if (empresa && c.empresa !== empresa) return false;
     if (status && nomeUnificado(c.status) !== status) return false;
-    if (responsavel && c.responsavel !== responsavel) return false;
+    if (responsavel === "__sem__" ? c.responsavel : (responsavel && c.responsavel !== responsavel)) return false;
     if (fornecedor && !nomeUnificado(c.fornecedor).includes(fornecedor)) return false;
     if (solicitante && !nomeUnificado(c.solicitante).includes(solicitante)) return false;
     if (de && (!c.data_solicitada || c.data_solicitada < de)) return false;
