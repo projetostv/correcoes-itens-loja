@@ -409,7 +409,7 @@
           <li>Confirme e as correções são aplicadas com histórico, igual à correção manual.</li>
         </ol>
         <div class="imp-linha">
-          <button class="btn-secundario" id="btnModeloImp" type="button">⬇️ Baixar modelo da planilha</button>
+          <button class="btn-secundario" id="btnModeloImp" type="button">⬇️ Baixar modelo da ficha</button>
         </div>
         <div class="imp-linha">
           <label for="selChaveImp" style="font-weight:700;font-size:14px">Identificar o item por:</label>
@@ -1318,11 +1318,17 @@ function chaveCabecalho(texto) {
 }
 
 function baixarModeloImportacao() {
-  const cab = COLUNAS_IMPORTACAO.map((c) => c[1]).join(";");
-  const blob = new Blob(["\ufeff" + cab + "\r\n"], { type: "text/csv;charset=utf-8" });
+  // Mesmo modelo da ficha do fornecedor: primeira linha vazia, cabecalho na segunda
+  const cab = ["N/N", "DESCRIÇÃO", "REFFAB", "RND", "Nfe", "C-BARRA", "NCM",
+               "ORIGEM", "EMBAL", "UND MED", "MONTA", "APLICAÇAO 1", "MONT",
+               "APLICAÇAO 2", "MONTAD", "APLICAÇAO3", "APLICAÇÃO 4",
+               "APLICAÇÃO 5", "APLICAÇÃO 6", "SIMI", "SIMI2", "SIMI3", "SIMI4", "FOTO"]
+    .join(";");
+  const blob = new Blob(["\ufeff\r\n" + cab + "\r\n"],
+    { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "modelo-correcoes-itens.csv";
+  a.download = "modelo-ficha-cadastro.csv";
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -1782,6 +1788,7 @@ function renderizarCadastroDetalhe() {
       <div class="imp-linha">
         <input type="file" id="inpFicha" accept=".xlsx,.xls,.csv">
         <button class="btn-buscar" id="btnPreviaFicha" type="button">Conferir ficha</button>
+        <button class="btn-secundario" id="btnModeloFicha" type="button">⬇️ Baixar modelo da ficha</button>
       </div>
       <div id="fichaMsg"></div>
       <div id="areaFicha"></div>
@@ -1820,6 +1827,7 @@ function renderizarCadastroDetalhe() {
   });
   $("btnExcluirCadastro")?.addEventListener("click", excluirCadastro);
   $("btnPreviaFicha")?.addEventListener("click", conferirFicha);
+  $("btnModeloFicha")?.addEventListener("click", baixarModeloImportacao);
   $("areaCadastroDetalhe").querySelectorAll("[data-item-cad]").forEach((el) =>
     el.addEventListener("click", () => {
       const item = itensDoCadastro.find((i) => i.linha_planilha === Number(el.dataset.itemCad));
