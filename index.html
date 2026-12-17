@@ -1775,7 +1775,7 @@ function renderizarCadastroDetalhe() {
       <div class="tabela-wrap" style="max-height:50vh;margin-top:14px">
         <table class="itens-grupo" style="min-width:980px">
           <thead><tr><th>Código</th><th>Descrição</th><th>Aplicação</th><th>Código NFe</th>
-            <th>Cód. barras</th><th>RND</th><th>N.Fábrica</th><th>Grupo</th></tr></thead>
+            <th>Cód. barras</th><th>RND</th><th>N.Fábrica</th><th>NCM</th><th>Grupo</th></tr></thead>
           <tbody>${itensDoCadastro.map((i) => `<tr class="item-linha" data-item-cad="${i.linha_planilha}"
               title="Clique para abrir o item">
             <td class="codigo">${valorOuVazio(i.codigo)}</td>
@@ -1785,6 +1785,7 @@ function renderizarCadastroDetalhe() {
             <td>${valorOuVazio(i.codigo_barras)}</td>
             <td>${valorOuVazio(i.rnd)}</td>
             <td>${valorOuVazio(i.n_fabrica)}</td>
+            <td>${valorOuVazio(i.ncm)}</td>
             <td>${valorOuVazio(i.categoria)} ${esc(i.descricao_categoria || "")}</td>
           </tr>`).join("")}</tbody>
         </table>
@@ -1976,15 +1977,17 @@ function renderizarPreviaFicha() {
     </div>` : ""}
     <div class="tabela-wrap" style="max-height:40vh;margin-top:14px">
       <table class="itens-grupo" style="min-width:860px">
-        <thead><tr><th>Código</th><th>Descrição</th><th>Aplicação</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Código</th><th>Descrição</th><th>Aplicação</th><th>NCM</th><th>Situação</th></tr></thead>
         <tbody>
           ${p.novos.slice(0, 100).map((i) => `<tr class="item-linha" style="cursor:default">
             <td class="codigo">${esc(i.codigo)}</td><td class="desc">${esc(i.descricao_produto || "")}</td>
             <td style="white-space:normal">${esc(i.aplicacao || "—")}</td>
+            <td>${esc(i.ncm || "—")}</td>
             <td><span class="status-pill status-andamento">Novo</span></td></tr>`).join("")}
           ${p.jaExistem.slice(0, 100).map(({ reg }) => `<tr class="item-linha" style="cursor:default">
             <td class="codigo">${esc(reg.codigo)}</td><td class="desc">${esc(reg.descricao_produto || "")}</td>
             <td style="white-space:normal">${esc(reg.aplicacao || "—")}</td>
+            <td>${esc(reg.ncm || "—")}</td>
             <td><span class="status-pill status-concluido">Já existe — só vincula</span></td></tr>`).join("")}
         </tbody>
       </table>
