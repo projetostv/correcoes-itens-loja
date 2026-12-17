@@ -297,6 +297,7 @@
       <button class="aba-principal" type="button" data-aba="grupo">🗂️ Itens do grupo</button>
       <button class="aba-principal" type="button" data-aba="importacao">📥 Importar correções</button>
       <button class="aba-principal" type="button" data-aba="cadastros">📋 Cadastros</button>
+      <button class="aba-principal" type="button" data-aba="ia">🤖 Organizar ficha com IA</button>
       <p class="abas-rodape">155.968 itens na base.<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
     <div class="conteudo">
@@ -468,6 +469,27 @@
       </div>
       <div id="areaCadastros"></div>
       <div id="areaCadastroDetalhe"></div>
+    </div>
+
+    <div id="abaIA" class="hidden">
+      <div class="card busca-card">
+        <p class="busca-titulo">Organizar ficha com IA</p>
+        <p class="busca-sub">Jogue aqui a ficha do jeito que vocês recebem — planilha bagunçada, PDF ou foto.
+           A IA monta no modelo de cadastro, você edita o que precisar aqui mesmo e baixa a planilha pronta.
+           Nada entra no sistema por esta aba.</p>
+        <div class="imp-linha">
+          <label for="iaFornecedor" style="font-weight:700;font-size:14px">Fornecedor (você coloca):</label>
+          <input class="field" id="iaFornecedor" type="text" placeholder="Ex.: DAYCO"
+                 style="max-width:260px" autocomplete="off">
+        </div>
+        <div class="imp-linha">
+          <input type="file" id="inpArquivoIA" accept=".xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg,.webp">
+          <button class="btn-buscar" id="btnOrganizarIA" type="button">🤖 Organizar com IA</button>
+          <button class="btn-secundario" id="btnModeloIA" type="button">⬇️ Baixar modelo da ficha</button>
+        </div>
+        <div id="iaMsg"></div>
+        <div id="areaIA"></div>
+      </div>
     </div>
 
     <div id="areaDetalhe"></div>
@@ -2208,6 +2230,117 @@ function baixarFichaOrganizada() {
   XLSX.writeFile(livro, nome);
 }
 
+let itensIA = [], duvidasIA = [];
+async function organizarPlanilhaIA() {
+  const arquivo = $("inpArquivoIA").files[0];
+  const fornecedor = nomeUnificado($("iaFornecedor").value);
+  if (!fornecedor) return mostrarMsg($("iaMsg"),
+    "Coloca o fornecedor primeiro — é ele que ajuda a IA a seguir o padrão do grupo.", "aviso");
+  if (!arquivo) return mostrarMsg($("iaMsg"),
+    "Selecione a ficha que vocês receberam (planilha, PDF ou foto).", "aviso");
+  $("btnOrganizarIA").disabled = true;
+  mostrarMsg($("iaMsg"), "🤖 A IA está lendo e organizando a ficha...", "ok");
+  try {
+    const exemplos = await api("/rest/v1/itens_correcoes?select=codigo,descricao_produto," +
+      "rnd,n_fabrica,categoria,descricao_categoria,linha,segmento,aplicacao" +
+      "&linha=ilike." + encodeURIComponent("*" + fornecedor + "*") +
+      "&limit=30").catch(() => []);
+    const corpo = { fornecedor, exemplos_grupo: exemplos };
+    if (/\.(xlsx|xls|csv)$/i.test(arquivo.name)) {
+      const matriz = await lerPlanilhaImportacao(arquivo);
+      corpo.texto = matriz.slice(0, 400)
+        .map((linha) => linha.map((c) => String(c ?? "")).join("\t")).join("\n");
+    } else {
+      const buf = new Uint8Array(await arquivo.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < buf.length; i += 32768)
+        bin += String.fromCharCode(...buf.subarray(i, i + 32768));
+      corpo.arquivo_base64 = btoa(bin);
+      corpo.arquivo_mime = arquivo.type || "application/pdf";
+    }
+    const resp = await fetch(SUPABASE_URL + "/functions/v1/organizar-ficha", {
+      method: "POST",
+      headers: { "apikey": chavePublica(),
+        "Authorization": "Bearer " + (sessao?.access_token || ""),
+        "Content-Type": "application/json" },
+      body: JSON.stringify(corpo)
+    });
+    const dados = await resp.json().catch(() => null);
+    if (!resp.ok || dados?.erro)
+      throw new Error(dados?.erro || ("Erro " + resp.status));
+    itensIA = (dados.itens || []).map((i) => {
+      const reg = {};
+      for (const campo of ["descricao_produto","n_fabrica","rnd","codigo_nfe",
+                           "codigo_barras","ncm","aplicacao"])
+        reg[campo] = i[campo] == null ? "" : String(i[campo]).trim();
+      return completarCodigos(reg);
+    }).filter((i) => i.n_fabrica || i.descricao_produto);
+    duvidasIA = dados.duvidas || [];
+    if (!itensIA.length) throw new Error("A IA não conseguiu extrair itens dessa ficha.");
+    renderizarPlanilhaIA();
+    mostrarMsg($("iaMsg"),
+      "🤖 Ficha organizada: " + itensIA.length +
+      " itens. Edite o que precisar e baixe a planilha pronta.", "ok");
+  } catch (e) {
+    mostrarMsg($("iaMsg"), "Não deu para organizar com IA: " + e.message, "erro");
+  } finally {
+    $("btnOrganizarIA").disabled = false;
+  }
+}
+
+function renderizarPlanilhaIA() {
+  const colunas = [["descricao_produto","Descrição"],["n_fabrica","REFFAB"],["rnd","RND"],
+    ["codigo_nfe","Nfe"],["codigo_barras","C-BARRA"],["ncm","NCM"],["aplicacao","Aplicação"]];
+  $("areaIA").innerHTML = `
+    ${duvidasIA.length ? `<div class="msg aviso">⚠️ A IA ficou em dúvida:
+      ${duvidasIA.map((d) => esc(String(d))).join(" · ")}</div>` : ""}
+    <div class="tabela-wrap"><table class="tabela-grupo">
+      <thead><tr><th>#</th>${colunas.map((c) => `<th>${c[1]}</th>`).join("")}<th></th></tr></thead>
+      <tbody>${itensIA.map((reg, i) => `<tr><td>${i + 1}</td>
+        ${colunas.map((c) => `<td><input class="field" data-ia="${i}" data-campo="${c[0]}"
+          value="${esc(reg[c[0]] || "")}" style="min-width:${c[0] === "descricao_produto" || c[0] === "aplicacao" ? 220 : 110}px"></td>`).join("")}
+        <td><button class="btn-secundario" type="button" data-remover-ia="${i}">✕</button></td></tr>`).join("")}
+      </tbody></table></div>
+    <div class="imp-linha" style="margin-top:12px">
+      <button class="btn-buscar" id="btnBaixarIA" type="button">⬇ Baixar planilha organizada</button>
+      <button class="btn-secundario" id="btnAdicionarIA" type="button">➕ Adicionar linha</button>
+    </div>`;
+  document.querySelectorAll("[data-ia]").forEach((inp) =>
+    inp.addEventListener("input", () => {
+      itensIA[Number(inp.dataset.ia)][inp.dataset.campo] = inp.value;
+    }));
+  document.querySelectorAll("[data-remover-ia]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      itensIA.splice(Number(btn.dataset.removerIa), 1);
+      renderizarPlanilhaIA();
+    }));
+  $("btnAdicionarIA").addEventListener("click", () => {
+    itensIA.push({ descricao_produto:"", n_fabrica:"", rnd:"", codigo_nfe:"",
+                   codigo_barras:"", ncm:"", aplicacao:"" });
+    renderizarPlanilhaIA();
+  });
+  $("btnBaixarIA").addEventListener("click", baixarPlanilhaIA);
+}
+
+function baixarPlanilhaIA() {
+  const cabecalho = ["N/N","DESCRIÇÃO","REFFAB","RND","Nfe","C-BARRA","NCM","ORIGEM",
+    "EMBAL","UND MED","MONTA","APLICAÇAO 1","MONT","APLICAÇAO 2","MONTAD","APLICAÇAO3",
+    "APLICAÇÃO 4","APLICAÇÃO 5","APLICAÇÃO 6","SIMI","SIMI2","SIMI3","SIMI4","FOTO"];
+  const linhas = [[], cabecalho];
+  for (const reg of itensIA) {
+    completarCodigos(reg);
+    linhas.push(["", reg.descricao_produto || "", reg.n_fabrica || "", reg.rnd || "",
+      reg.codigo_nfe || "", reg.codigo_barras || "", reg.ncm || "", "", "", "UND",
+      "", reg.aplicacao || "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+  }
+  const planilha = XLSX.utils.aoa_to_sheet(linhas);
+  const livro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(livro, planilha, "Planilha2");
+  const nome = "FICHA_" + (nomeUnificado($("iaFornecedor").value) || "ORGANIZADA")
+    .replace(/[^A-Z0-9]+/gi, "_") + "_ORGANIZADA.xlsx";
+  XLSX.writeFile(livro, nome);
+}
+
 async function aplicarFicha() {
   const p = previaFicha;
   if (!p) return;
@@ -2357,6 +2490,7 @@ document.querySelectorAll(".aba-principal").forEach((btn) => {
     $("abaGrupo").classList.toggle("hidden", aba !== "grupo");
     $("abaImportacao").classList.toggle("hidden", aba !== "importacao");
     $("abaCadastros").classList.toggle("hidden", aba !== "cadastros");
+    $("abaIA").classList.toggle("hidden", aba !== "ia");
     if (aba === "cadastros" && !cadastros.length) carregarCadastros();
     $("areaDetalhe").innerHTML = "";
     itemSelecionado = null;
@@ -2380,6 +2514,8 @@ $("selQtdGrupo").addEventListener("change", () => {
   $(id).addEventListener("change", renderizarCadastros);
 });
 $("btnNovoCadastro").addEventListener("click", novoCadastro);
+$("btnOrganizarIA").addEventListener("click", organizarPlanilhaIA);
+$("btnModeloIA").addEventListener("click", baixarModeloImportacao);
 $("btnLimparCad").addEventListener("click", () => {
   ["cadBusca", "cadEmpresa", "cadStatus", "cadResponsavel",
    "cadFornecedor", "cadSolicitante", "cadDe", "cadAte"]
