@@ -379,6 +379,19 @@
     background:#f6f9fe;cursor:pointer}
   input[type=file].arrastando{outline:3px dashed var(--blue);outline-offset:2px;
     background:#dbeafe!important}
+
+  main,.header-in,footer{max-width:1560px}
+  #abaCadastros .busca-titulo{font-size:23px}
+  #abaCadastros .busca-sub{font-size:15px;color:#43536e}
+  #abaCadastros table.itens-grupo{font-size:15px}
+  #abaCadastros table.itens-grupo th{font-size:12px;padding:12px}
+  #abaCadastros table.itens-grupo td{padding:11px 12px}
+  #abaCadastros .cad-filtros label{font-size:14px}
+  #abaCadastros .field{font-size:15px}
+  .arquivo-linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:#f6f9fe}
+  .arquivo-linha .nome{font-weight:800;flex:1;min-width:200px;word-break:break-all}
+  .arquivo-linha .info{color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -459,9 +472,7 @@
         <button class="atalho" type="button" data-ir="busca">
           <span class="icone"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><strong>Buscar item</strong>
           <span>Por NFe, barras, RND ou N.Fábrica</span></button>
-        <button class="atalho" type="button" data-ir="ia">
-          <span class="icone"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><strong>Organizar ficha com IA</strong>
-          <span>Jogue a ficha bagunçada e baixe pronta</span></button>
+
         <button class="atalho" type="button" data-ir="cadastros" data-acao="novo">
           <span class="icone"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><strong>Novo cadastro</strong>
           <span>Registrar um pedido de cadastro</span></button>
@@ -1997,6 +2008,20 @@ function renderizarCadastroDetalhe() {
 
     ${c.id ? `
     <div class="correcao">
+      <h3>Ficha recebida do comprador</h3>
+      <p>Salve aqui a ficha do jeito que ela chegou — bagunçada mesmo, do e-mail.
+         Ela fica guardada neste cadastro pra você baixar e ajeitar depois,
+         ou mandar direto pra IA organizar.</p>
+      <div class="imp-linha">
+        <input type="file" id="inpArquivoRecebido"
+               accept=".xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg,.webp">
+        <button class="btn-buscar" id="btnSalvarArquivo" type="button">Salvar ficha neste cadastro</button>
+      </div>
+      <div id="arquivoMsg"></div>
+      <div id="areaArquivosCadastro"><p class="hint">Carregando fichas salvas...</p></div>
+    </div>
+
+    <div class="correcao">
       <h3>Itens deste cadastro (${itensDoCadastro.length})</h3>
       <p>Importe a ficha do fornecedor do jeito que ela vem (N/N, descrição, REFFAB, RND, Nfe,
          C-BARRA, NCM, aplicação). Item novo entra no banco; item que já existe é
@@ -2044,6 +2069,9 @@ function renderizarCadastroDetalhe() {
   });
   $("btnExcluirCadastro")?.addEventListener("click", excluirCadastro);
   $("btnPreviaFicha")?.addEventListener("click", conferirFicha);
+  $("btnSalvarArquivo")?.addEventListener("click", salvarArquivoCadastro);
+  ligarArrastar($("inpArquivoRecebido"), "inpArquivoRecebido", salvarArquivoCadastro);
+  if (c.id) carregarArquivosCadastro();
   ligarArrastar($("inpFicha"), "inpFicha", conferirFicha);
   $("btnFichaIA")?.addEventListener("click", organizarFichaIA);
   $("btnModeloFicha")?.addEventListener("click", baixarModeloImportacao);
@@ -2624,6 +2652,109 @@ async function salvarComprador() {
   } finally { $("btnSalvarComprador").disabled = false; }
 }
 
+let arquivosCadastro = [];
+async function carregarArquivosCadastro() {
+  try {
+    arquivosCadastro = await api("/rest/v1/cadastro_arquivos" +
+      "?select=id,nome,mime,tamanho,criado_em&cadastro_id=eq." + cadastroAberto.id +
+      "&order=criado_em.desc&limit=100");
+    renderizarArquivosCadastro();
+  } catch (e) {
+    $("areaArquivosCadastro").innerHTML =
+      '<p class="hint">A tabela de fichas salvas ainda não existe — rode o SQL de fichas do cadastro no Supabase.</p>';
+  }
+}
+function renderizarArquivosCadastro() {
+  if (!arquivosCadastro.length) {
+    $("areaArquivosCadastro").innerHTML =
+      '<p class="hint">Nenhuma ficha salva neste cadastro ainda.</p>';
+    return;
+  }
+  $("areaArquivosCadastro").innerHTML = arquivosCadastro.map((a) => `
+    <div class="arquivo-linha">
+      <span class="nome">${esc(a.nome)}</span>
+      <span class="info">${(Number(a.tamanho) / 1024).toFixed(0)} KB ·
+        salvo em ${esc(new Date(a.criado_em).toLocaleString("pt-BR"))}</span>
+      <button class="btn-secundario" type="button" data-baixar-arquivo="${a.id}">Baixar</button>
+      <button class="btn-secundario" type="button" data-ia-arquivo="${a.id}">Organizar com IA</button>
+      <button class="btn-perigo" type="button" data-excluir-arquivo="${a.id}">Excluir</button>
+    </div>`).join("");
+  document.querySelectorAll("[data-baixar-arquivo]").forEach((btn) =>
+    btn.addEventListener("click", () => baixarArquivoCadastro(Number(btn.dataset.baixarArquivo))));
+  document.querySelectorAll("[data-ia-arquivo]").forEach((btn) =>
+    btn.addEventListener("click", () => organizarArquivoSalvoIA(Number(btn.dataset.iaArquivo))));
+  document.querySelectorAll("[data-excluir-arquivo]").forEach((btn) =>
+    btn.addEventListener("click", () => excluirArquivoCadastro(Number(btn.dataset.excluirArquivo))));
+}
+async function buscarArquivoCompleto(id) {
+  const [a] = await api("/rest/v1/cadastro_arquivos?select=*&id=eq." + id);
+  return a;
+}
+function arquivoParaBlob(a) {
+  const bin = atob(a.conteudo_base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: a.mime || "application/octet-stream" });
+}
+async function baixarArquivoCadastro(id) {
+  try {
+    const a = await buscarArquivoCompleto(id);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(arquivoParaBlob(a));
+    link.download = a.nome;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  } catch (e) { mostrarMsg($("arquivoMsg"), "Erro ao baixar: " + e.message, "erro"); }
+}
+async function organizarArquivoSalvoIA(id) {
+  try {
+    const a = await buscarArquivoCompleto(id);
+    const arquivo = new File([arquivoParaBlob(a)], a.nome, { type: a.mime || "" });
+    const transferencia = new DataTransfer();
+    transferencia.items.add(arquivo);
+    $("inpFicha").files = transferencia.files;
+    organizarFichaIA();
+    $("areaFicha").scrollIntoView({ behavior: "smooth" });
+  } catch (e) { mostrarMsg($("arquivoMsg"), "Erro: " + e.message, "erro"); }
+}
+async function excluirArquivoCadastro(id) {
+  const a = arquivosCadastro.find((x) => x.id === id);
+  if (!confirm("Excluir a ficha salva " + (a?.nome || "") + "?")) return;
+  try {
+    await api("/rest/v1/cadastro_arquivos?id=eq." + id, { method: "DELETE" });
+    mostrarMsg($("arquivoMsg"), "Ficha excluída.", "ok");
+    carregarArquivosCadastro();
+  } catch (e) { mostrarMsg($("arquivoMsg"), "Erro: " + e.message, "erro"); }
+}
+async function salvarArquivoCadastro() {
+  const arquivo = $("inpArquivoRecebido").files[0];
+  if (!arquivo) return mostrarMsg($("arquivoMsg"),
+    "Escolha ou arraste a ficha que o comprador mandou.", "aviso");
+  if (arquivo.size > 8 * 1024 * 1024) return mostrarMsg($("arquivoMsg"),
+    "Arquivo muito grande pra guardar aqui (máximo 8 MB).", "aviso");
+  $("btnSalvarArquivo").disabled = true;
+  mostrarMsg($("arquivoMsg"), "Salvando a ficha neste cadastro...", "ok");
+  try {
+    const buf = new Uint8Array(await arquivo.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i += 32768)
+      bin += String.fromCharCode(...buf.subarray(i, i + 32768));
+    await api("/rest/v1/cadastro_arquivos", {
+      method: "POST", headers: { "Prefer": "return=minimal" },
+      body: JSON.stringify({
+        cadastro_id: cadastroAberto.id, nome: arquivo.name,
+        mime: arquivo.type || "application/octet-stream",
+        tamanho: arquivo.size, conteudo_base64: btoa(bin)
+      })
+    });
+    $("inpArquivoRecebido").value = "";
+    mostrarMsg($("arquivoMsg"), "Ficha salva neste cadastro.", "ok");
+    carregarArquivosCadastro();
+  } catch (e) {
+    mostrarMsg($("arquivoMsg"), "Erro ao salvar: " + e.message, "erro");
+  } finally { $("btnSalvarArquivo").disabled = false; }
+}
+
 async function aplicarFicha() {
   const p = previaFicha;
   if (!p) return;
@@ -2719,11 +2850,14 @@ async function carregarInicio() {
     const andamento = cadastros.filter((c) => nomeUnificado(c.status) === "EM ANDAMENTO").length;
     const concluidos = cadastros.filter((c) => nomeUnificado(c.status) === "CONCLUIDO").length;
     const semResp = pendentes.filter((c) => !c.responsavel).length;
+    const itensCadastrados = cadastros
+      .filter((c) => nomeUnificado(c.status) === "CONCLUIDO")
+      .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
     $("inicioNumeros").innerHTML = `
       <button class="inicio-num ${pendentes.length ? "alerta" : ""}" type="button" data-ir="cadastros">
         <strong>${pendentes.length}</strong><span>cadastros pendentes${semResp ? " · " + semResp + " sem responsável" : ""}</span></button>
       <button class="inicio-num" type="button" data-ir="cadastros">
-        <strong>${andamento}</strong><span>em andamento</span></button>
+        <strong>${itensCadastrados.toLocaleString("pt-BR")}</strong><span>itens cadastrados</span></button>
       <button class="inicio-num" type="button" data-ir="cadastros">
         <strong>${concluidos}</strong><span>concluídos</span></button>
       <button class="inicio-num" type="button" data-ir="busca">
