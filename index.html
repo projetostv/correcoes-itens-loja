@@ -773,7 +773,7 @@
         <button class="aba-principal sub-aba" type="button" data-aba="analises-notas"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>Notas fiscais</button>
       </div>
       <button class="aba-principal" type="button" data-aba="notas"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Notas fiscais</button>
-      <p class="abas-rodape">155.968 itens na base.<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
+      <p class="abas-rodape">155.968 itens na base. v19h50<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
     <div class="conteudo">
 
@@ -1205,8 +1205,16 @@ async function api(caminho, opcoes = {}, jaRenovou = false) {
     ...(opcoes.headers || {})
   };
   if (sessao?.access_token) headers["Authorization"] = "Bearer " + sessao.access_token;
-  const resp = await fetch(SUPABASE_URL + caminho,
-    { ...opcoes, headers, signal: AbortSignal.timeout(20000) });
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), 15000);
+  let resp;
+  try {
+    resp = await fetch(SUPABASE_URL + caminho,
+      { ...opcoes, headers, signal: controle.signal });
+  } catch (e) {
+    throw new Error(e.name === "AbortError"
+      ? "o banco demorou demais pra responder (15s)" : e.message);
+  } finally { clearTimeout(relogio); }
   const texto = await resp.text();
   let dados = null;
   try { dados = texto ? JSON.parse(texto) : null; } catch { dados = texto; }
@@ -3958,6 +3966,9 @@ function notasFiltradas() {
     (!st || n.status === st) &&
     (!busca || ((n.numero || "") + " " + (n.fornecedor || "")).toUpperCase().includes(busca)));
 }
+function codigosDaNota(n) {
+  return (n.codigos || "").split(/[\s,;]+/).filter(Boolean);
+}
 function qtdCodigosNota(n) {
   return (n.codigos || "").split(/[\s,;]+/).filter(Boolean).length;
 }
@@ -4347,22 +4358,34 @@ async function resolverNota() {
     ? "&categoria=eq." + encodeURIComponent(grupo.padStart(3, "0"))
     : "&descricao_categoria=ilike.*" + encodeURIComponent(grupo) + "*");
   const linhas = [];
+  const achadosPorCodigo = {};
   let feitos = 0;
-  for (const cod of codigos) {
+  for (let i = 0; i < codigos.length; i += 6) {
+    const lote = codigos.slice(i, i + 6);
+    await Promise.all(lote.map(async (cod) => {
+      const norm = normalizar(cod);
+      try {
+        achadosPorCodigo[cod] = await api(
+          "/rest/v1/itens_correcoes?select=linha_planilha,codigo,descricao_produto,categoria," +
+          "descricao_categoria,codigo_nfe,rnd,n_fabrica,codigo_barras,empresa" +
+          "&empresa=eq." + empresa + filtroGrupo +
+          "&or=(codigo_nfe_norm.eq." + norm + ",rnd_norm.eq." + norm +
+          ",n_fabrica_norm.eq." + norm + ",codigo_barras_norm.eq." + norm +
+          ",codigo_norm.eq." + norm + ")&limit=5");
+      } catch (e) {
+        achadosPorCodigo[cod] = { erro: e.message };
+      }
+    }));
+    feitos += lote.length;
     $("notaResultado").innerHTML =
-      `<p class="hint">Procurando código ${++feitos} de ${codigos.length}...</p>`;
+      `<p class="hint">Procurando código ${feitos} de ${codigos.length}...</p>`;
+  }
+  for (const cod of codigos) {
     const norm = normalizar(cod);
-    let achados = [];
-    try {
-      achados = await api("/rest/v1/itens_correcoes?select=linha_planilha,codigo,descricao_produto,categoria," +
-        "descricao_categoria,codigo_nfe,rnd,n_fabrica,codigo_barras,empresa" +
-        "&empresa=eq." + empresa + filtroGrupo +
-        "&or=(codigo_nfe_norm.eq." + norm + ",rnd_norm.eq." + norm +
-        ",n_fabrica_norm.eq." + norm + ",codigo_barras_norm.eq." + norm +
-        ",codigo_norm.eq." + norm + ")&limit=5");
-    } catch (e) {
+    const achados = achadosPorCodigo[cod] || [];
+    if (achados.erro) {
       linhas.push(`<tr><td>${esc(cod)}</td><td><strong>Erro ao procurar</strong></td>
-        <td>${esc(e.message)} — tente de novo; se repetir, saia e entre de novo.</td></tr>`);
+        <td>${esc(achados.erro)} — tente de novo; se repetir, saia e entre de novo.</td></tr>`);
       continue;
     }
     if (!achados.length) {
