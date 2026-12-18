@@ -614,6 +614,18 @@
   .onda3{animation:ondaMexer 4.5s linear infinite;opacity:.95;bottom:-62px}
   @keyframes ondaMexer{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
+
+  /* campos padronizados das notas */
+  #abaNotas .field,#abaNotas select,#abaNotas input[type="file"]{
+    height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+    background:#fbfcfe;font-size:15px;width:100%;box-sizing:border-box}
+  #abaNotas textarea.field{height:auto}
+  #abaNotas label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+  #abaNotas .btn-buscar,#abaNotas .btn-secundario{
+    height:48px;padding:0 20px;border-radius:12px;display:inline-flex;
+    align-items:center;justify-content:center;font-size:15px}
+  #fltNotaMes,#fltNotaStatus{width:auto;min-width:170px}
+  #fltNotaBusca{max-width:320px}
 </style>
 </head>
 <body>
@@ -707,6 +719,7 @@
         <button class="aba-principal sub-aba" type="button" data-aba="importacao"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Importar correções</button>
       </div>
       <button class="aba-principal" type="button" data-aba="analises"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg> Análises</button>
+      <button class="aba-principal" type="button" data-aba="notas"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Notas fiscais</button>
       <p class="abas-rodape">155.968 itens na base.<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
     <div class="conteudo">
@@ -971,6 +984,26 @@
 
     <div id="areaDetalhe"></div>
 
+
+    <div id="abaNotas" class="hidden">
+      <div class="card busca-card">
+        <p class="busca-titulo">Notas fiscais — itens não importados</p>
+        <p class="busca-sub">Registre a nota, cole os códigos do relatório e o site procura cada um no banco pra ajudar a achar o motivo.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+          <button class="btn-buscar" id="btnNovaNota" type="button">Nova nota</button>
+          <label class="btn-secundario" style="cursor:pointer">Importar PDF da nota
+            <input type="file" id="inpPdfNota" accept="application/pdf" class="hidden"></label>
+          <button class="btn-secundario" id="btnRecarregarNotas" type="button">Recarregar</button>
+          <select id="fltNotaMes"></select>
+          <select id="fltNotaStatus"><option value="">Todos os status</option>
+            <option>Pendente</option><option>Resolvida</option></select>
+          <input class="field" id="fltNotaBusca" placeholder="Buscar número ou fornecedor" style="max-width:280px">
+        </div>
+        <div id="notasResumo"></div>
+        <div id="areaNotas"></div>
+        <div id="notaDetalhe"></div>
+      </div>
+    </div>
     <div id="abaAnalises" class="hidden">
       <div class="card busca-card">
         <p class="busca-titulo">Análises mensais</p>
@@ -3564,6 +3597,12 @@ async function carregarHistorico() {
 $("btnEntrar").addEventListener("click", entrar);
 $("inpSenha").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(); });
 $("btnSair").addEventListener("click", sair);
+$("btnNovaNota").addEventListener("click", () => abrirNota(null));
+$("inpPdfNota").addEventListener("change", (e) => importarPdfNota(e.target.files[0]));
+$("btnRecarregarNotas").addEventListener("click", carregarNotas);
+["fltNotaMes", "fltNotaStatus"].forEach((id) =>
+  $(id).addEventListener("change", renderizarNotas));
+$("fltNotaBusca").addEventListener("input", renderizarNotas);
 $("btnMenuCadastros").addEventListener("click", () => {
   const aberto = !$("submenuCadastros").classList.toggle("hidden");
   $("setaCadastros").classList.toggle("aberta", aberto);
@@ -3608,8 +3647,369 @@ $("tabs").addEventListener("click", (e) => {
   $("fltLoja").appendChild(op);
 });
 
+
+let notas = [], notaAberta = null, vinculosNota = {};
+async function carregarNotas() {
+  try {
+    notas = await api("/rest/v1/notas_fiscais?select=id,numero,fornecedor,loja,empresa," +
+      "data_emissao,data_resolucao,codigos,motivo,status,observacao,responsavel,arquivo_nome,vinculos,criado_em" +
+      "&order=criado_em.desc&limit=2000");
+  } catch (e) {
+    $("areaNotas").innerHTML = '<p class="hint">A tabela de notas ainda não existe — rode o SQL de notas no Supabase.</p>';
+    return;
+  }
+  const meses = [...new Set(notas.map((n) => (n.data_emissao || n.criado_em || "").slice(0, 7)).filter(Boolean))].sort().reverse();
+  $("fltNotaMes").innerHTML = '<option value="">Todos os meses</option>' +
+    meses.map((m) => `<option value="${m}">${m.slice(5)}/${m.slice(0, 4)}</option>`).join("");
+  renderizarNotas();
+}
+function notasFiltradas() {
+  const mes = $("fltNotaMes").value, st = $("fltNotaStatus").value;
+  const busca = $("fltNotaBusca").value.trim().toUpperCase();
+  return notas.filter((n) =>
+    (empresaAtual === "GERAL" || !n.empresa || n.empresa === empresaAtual) &&
+    (!mes || (n.data_emissao || n.criado_em || "").startsWith(mes)) &&
+    (!st || n.status === st) &&
+    (!busca || ((n.numero || "") + " " + (n.fornecedor || "")).toUpperCase().includes(busca)));
+}
+function qtdCodigosNota(n) {
+  return (n.codigos || "").split(/[\s,;]+/).filter(Boolean).length;
+}
+function renderizarNotas() {
+  const lista = notasFiltradas();
+  const pend = lista.filter((n) => n.status !== "Resolvida");
+  $("notasResumo").innerHTML = `<p class="resumo"><strong>${lista.length}</strong> nota(s) no período ·
+    <strong>${pend.length}</strong> pendente(s) ·
+    <strong>${lista.reduce((a, n) => a + qtdCodigosNota(n), 0)}</strong> item(ns) não importado(s)</p>`;
+  $("areaNotas").innerHTML = lista.length ? `<div class="tabela-wrap"><table class="itens-grupo" style="min-width:900px">
+    <thead><tr><th>Nota</th><th>Fornecedor</th><th>Loja</th><th>Empresa</th><th>Emissão</th>
+    <th>Itens</th><th>Motivo</th><th>Status</th></tr></thead><tbody>` +
+    lista.map((n) => `<tr class="item-linha" data-nota="${n.id}" title="Clique para abrir">
+      <td>${esc(n.numero || "")}</td><td class="desc">${esc(n.fornecedor || "")}</td>
+      <td>${esc(n.loja || "")}</td><td>${esc(n.empresa || "")}</td>
+      <td>${dataBR(n.data_emissao)}</td><td>${qtdCodigosNota(n)}</td>
+      <td>${esc(n.motivo || "")}</td><td>${esc(n.status || "Pendente")}</td></tr>`).join("") +
+    "</tbody></table></div>"
+    : '<p class="hint">Nenhuma nota registrada ainda. Clique em Nova nota.</p>';
+  $("areaNotas").querySelectorAll("[data-nota]").forEach((el) =>
+    el.addEventListener("click", () => abrirNota(Number(el.dataset.nota))));
+}
+function abrirNota(id) {
+  notaAberta = id ? notas.find((n) => n.id === id) : {
+    id: null, numero: "", fornecedor: "", loja: "", empresa: empresaAtual === "NE" ? "NE" : "BO",
+    data_emissao: "", codigos: "", motivo: "", status: "Pendente", observacao: "", responsavel: "" };
+  const n = notaAberta;
+  vinculosNota = { ...(n.vinculos || {}) };
+  $("notaDetalhe").innerHTML = `<div class="card" style="margin-top:16px">
+    <p class="busca-titulo">${n.id ? "Nota " + esc(n.numero || "") : "Nova nota"}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+      <div><label>Número da nota</label><input class="field" id="notaNumero" value="${esc(n.numero || "")}"></div>
+      <div><label>Fornecedor (manual)</label><input class="field" id="notaFornecedor" value="${esc(n.fornecedor || "")}"></div>
+      <div><label>Loja</label><input class="field" id="notaLoja" value="${esc(n.loja || "")}"></div>
+      <div><label>Empresa</label><select id="notaEmpresa">
+        <option ${n.empresa === "BO" ? "selected" : ""}>BO</option>
+        <option ${n.empresa === "NE" ? "selected" : ""}>NE</option></select></div>
+      <div><label>Data de emissão</label><input class="field" type="date" id="notaEmissao" value="${n.data_emissao || ""}"></div>
+      <div><label>Motivo</label><select id="notaMotivo">
+        ${["", "Fornecedor", "Código NFe", "Item não cadastrado", "Código de barras", "Outro"]
+          .map((m) => `<option ${n.motivo === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>
+      <div><label>Status</label><select id="notaStatus">
+        <option ${n.status !== "Resolvida" ? "selected" : ""}>Pendente</option>
+        <option ${n.status === "Resolvida" ? "selected" : ""}>Resolvida</option></select></div>
+      <div><label>Responsável</label><input class="field" id="notaResponsavel" value="${esc(n.responsavel || "")}"></div>
+    </div>
+    <label>Itens não importados (um campo pra cada item)</label>
+    <div id="notaItens"></div>
+    <button class="btn-secundario" id="btnAddItemNota" type="button" style="margin-top:8px">+ Adicionar item</button>
+    <label>Observação</label>
+    <textarea class="field" id="notaObs" rows="2">${esc(n.observacao || "")}</textarea>
+    <label>Foto/PDF da nota ${n.arquivo_nome ? "(" + esc(n.arquivo_nome) + " já anexado)" : ""}</label>
+    <input type="file" id="notaArquivo" accept="image/*,.pdf">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn-buscar" id="btnSalvarNota" type="button">Salvar nota</button>
+      <button class="btn-secundario" id="btnResolverNota" type="button">Procurar códigos no banco</button>
+      ${n.id ? '<button class="btn-secundario" id="btnExcluirNota" type="button">Excluir nota</button>' : ""}
+      <button class="btn-secundario" id="btnFecharNota" type="button">Fechar</button>
+    </div>
+    <div id="notaMsg"></div><div id="notaResultado"></div>
+  </div>`;
+  const codigosIniciais = (n.codigos || "").split(/[\s,;]+/).filter(Boolean);
+  (codigosIniciais.length ? codigosIniciais : ["", "", "", ""]).forEach((c) => adicionarCampoItemNota(c));
+  $("btnAddItemNota").addEventListener("click", () => adicionarCampoItemNota(""));
+  $("btnSalvarNota").addEventListener("click", salvarNota);
+  $("btnResolverNota").addEventListener("click", resolverNota);
+  $("btnFecharNota").addEventListener("click", () => { $("notaDetalhe").innerHTML = ""; notaAberta = null; });
+  if (n.id) $("btnExcluirNota").addEventListener("click", excluirNota);
+  $("notaDetalhe").scrollIntoView({ behavior: "smooth" });
+}
+function adicionarCampoItemNota(codigo) {
+  const linha = document.createElement("div");
+  linha.style.cssText = "display:flex;gap:8px;margin-top:8px;align-items:center";
+  linha.innerHTML = `<span class="hint" style="min-width:64px">Item ${$("notaItens").children.length + 1}</span>
+    <input class="field nota-item-codigo" placeholder="Código do item na nota" value="${esc(codigo || "")}">
+    <button class="btn-secundario" type="button" title="Remover item">×</button>`;
+  linha.querySelector("button").addEventListener("click", () => {
+    linha.remove();
+    [...$("notaItens").children].forEach((l, i) =>
+      l.querySelector("span").textContent = "Item " + (i + 1));
+  });
+  $("notaItens").appendChild(linha);
+}
+function codigosNotaAtual() {
+  return [...document.querySelectorAll(".nota-item-codigo")]
+    .map((i) => i.value.trim()).filter(Boolean);
+}
+
+async function lerFotoNota(arquivo) {
+  if (!arquivo) return;
+  if (arquivo.size > 8 * 1024 * 1024) return alert("Foto maior que 8 MB.");
+  abrirNota(null);
+  mostrarMsg($("notaMsg"), "Lendo a foto da nota com IA...", "aviso");
+  try {
+    const base64 = await new Promise((res) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(",")[1]);
+      r.readAsDataURL(arquivo);
+    });
+    const resp = await api("/functions/v1/ler-nota", {
+      method: "POST",
+      body: JSON.stringify({ arquivo_base64: base64, arquivo_mime: arquivo.type || "image/jpeg" }) });
+    const n = resp.nota || {};
+    if (n.numero) $("notaNumero").value = n.numero;
+    if (n.fornecedor) $("notaFornecedor").value = String(n.fornecedor).toUpperCase();
+    if (n.loja) $("notaLoja").value = n.loja;
+    if (n.empresa === "NE" || n.empresa === "BO") $("notaEmpresa").value = n.empresa;
+    if (n.data_emissao) $("notaEmissao").value = n.data_emissao;
+    const codigos = Array.isArray(n.codigos) ? n.codigos.filter(Boolean) : [];
+    if (codigos.length) {
+      $("notaItens").innerHTML = "";
+      codigos.forEach((c) => adicionarCampoItemNota(String(c)));
+    }
+    // deixa a foto ja anexada pra salvar junto
+    const dt = new DataTransfer(); dt.items.add(arquivo);
+    $("notaArquivo").files = dt.files;
+    mostrarMsg($("notaMsg"),
+      "Campos preenchidos pela foto. Confira tudo antes de salvar — a IA pode errar um dígito.", "ok");
+  } catch (e) {
+    mostrarMsg($("notaMsg"),
+      "Não consegui ler a foto: " + e.message +
+      " (a função ler-nota precisa estar publicada no Supabase)", "erro");
+  }
+}
+
+async function lerFotoNotaOCR(arquivo) {
+  if (!arquivo) return;
+  abrirNota(null);
+  mostrarMsg($("notaMsg"), "Lendo a foto sem IA, direto no navegador... pode demorar um pouco na primeira vez.", "aviso");
+  try {
+    if (!window.Tesseract) {
+      await new Promise((res, rej) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        sc.onload = res; sc.onerror = rej;
+        document.head.appendChild(sc);
+      });
+    }
+    const { data } = await Tesseract.recognize(arquivo, "por");
+    const texto = (data.text || "").toUpperCase();
+    const loja = texto.match(/LOJA\s*:?\s*(\d{1,3})/);
+    if (loja) $("notaLoja").value = loja[1].padStart(3, "0");
+    if (texto.includes("NOSSO ESTOQUE")) $("notaEmpresa").value = "NE";
+    const emissao = texto.match(/EMISSAO\s*:?\s*(\d{2})\/(\d{2})\/(\d{2,4})/);
+    if (emissao) {
+      const ano = emissao[3].length === 2 ? "20" + emissao[3] : emissao[3];
+      $("notaEmissao").value = `${ano}-${emissao[2]}-${emissao[1]}`;
+    }
+    const nota = texto.match(/NOTA FISCAL\s*:?\s*\d*\s*\/?\s*(\d{6,})/);
+    if (nota) $("notaNumero").value = nota[1];
+    const forn = texto.match(/NOTA FISCAL[^\n]*-\s*\d*-?\s*([A-Z][A-Z .&]{3,})/);
+    if (forn) $("notaFornecedor").value = forn[1].trim();
+    const codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
+      .filter((c) => c !== $("notaNumero").value))];
+    if (codigos.length) {
+      $("notaItens").innerHTML = "";
+      codigos.forEach((c) => adicionarCampoItemNota(c));
+    }
+    const dt = new DataTransfer(); dt.items.add(arquivo);
+    $("notaArquivo").files = dt.files;
+    mostrarMsg($("notaMsg"),
+      "Foto lida sem IA. Confira cada campo e código antes de salvar — foto torta ou escura pode trocar dígito.", "ok");
+  } catch (e) {
+    mostrarMsg($("notaMsg"), "Não consegui ler a foto sem IA: " + e.message, "erro");
+  }
+}
+
+async function importarPdfNota(arquivo) {
+  if (!arquivo) return;
+  abrirNota(null);
+  mostrarMsg($("notaMsg"), "Lendo o PDF da nota...", "aviso");
+  try {
+    if (!window.pdfjsLib) {
+      await new Promise((res, rej) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+        sc.onload = res; sc.onerror = rej;
+        document.head.appendChild(sc);
+      });
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    }
+    const pdf = await pdfjsLib.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+    let texto = "";
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const pagina = await pdf.getPage(i);
+      const conteudo = await pagina.getTextContent();
+      texto += conteudo.items.map((it) => it.str).join(" ") + "\n";
+    }
+    texto = texto.toUpperCase();
+    const loja = texto.match(/LOJA\s*:?\s*(\d{1,3})/);
+    if (loja) $("notaLoja").value = loja[1].padStart(3, "0");
+    if (texto.includes("NOSSO ESTOQUE")) $("notaEmpresa").value = "NE";
+    const emissao = texto.match(/EMISSAO\s*:?\s*(\d{2})\/(\d{2})\/(\d{2,4})/);
+    if (emissao) {
+      const ano = emissao[3].length === 2 ? "20" + emissao[3] : emissao[3];
+      $("notaEmissao").value = `${ano}-${emissao[2]}-${emissao[1]}`;
+    }
+    const nota = texto.match(/NOTA FISCAL\s*:?\s*\d*\s*\/?\s*(\d{6,})/);
+    if (nota) $("notaNumero").value = nota[1];
+    const forn = texto.match(/NOTA FISCAL[^\n]*?-\s*(?:[A-Z]?\d+\s*-\s*)?([A-Z][A-Z0-9 .&-]{3,}?)(?:\s+CODIGO|\s+QTDE|$)/);
+    if (forn) $("notaFornecedor").value = forn[1].trim();
+    let codigos = [...new Set([...texto.matchAll(/\b(\d{3,})\s+\d+,\d{3}\s+\d+,\d{6}\s+\d{4}\b/g)]
+      .map((m) => m[1]).filter((c) => c !== $("notaNumero").value))];
+    if (!codigos.length) codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
+      .filter((c) => c !== $("notaNumero").value))];
+    if (codigos.length) {
+      $("notaItens").innerHTML = "";
+      codigos.forEach((c) => adicionarCampoItemNota(c));
+    }
+    const dt = new DataTransfer(); dt.items.add(arquivo);
+    $("notaArquivo").files = dt.files;
+    mostrarMsg($("notaMsg"),
+      "PDF importado e campos preenchidos. Confira e clique em Salvar nota.", "ok");
+  } catch (e) {
+    mostrarMsg($("notaMsg"), "Não consegui ler esse PDF: " + e.message, "erro");
+  }
+}
+async function salvarNota() {
+  const corpo = {
+    numero: $("notaNumero").value.trim() || null,
+    fornecedor: $("notaFornecedor").value.trim().toUpperCase() || null,
+    loja: $("notaLoja").value.trim() || null,
+    empresa: $("notaEmpresa").value,
+    data_emissao: $("notaEmissao").value || null,
+    codigos: codigosNotaAtual().join("\n") || null,
+    motivo: $("notaMotivo").value || null,
+    status: $("notaStatus").value,
+    data_resolucao: $("notaStatus").value === "Resolvida"
+      ? (notaAberta.data_resolucao || new Date().toISOString().slice(0, 10)) : null,
+    observacao: $("notaObs").value.trim() || null,
+    responsavel: $("notaResponsavel").value.trim() || null,
+    vinculos: vinculosNota };
+  const arq = $("notaArquivo").files[0];
+  if (arq) {
+    if (arq.size > 8 * 1024 * 1024) return mostrarMsg($("notaMsg"), "Arquivo maior que 8 MB.", "erro");
+    corpo.arquivo_nome = arq.name; corpo.arquivo_mime = arq.type;
+    corpo.arquivo_base64 = await new Promise((res) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(",")[1]);
+      r.readAsDataURL(arq);
+    });
+  }
+  const duplicada = !notaAberta.id && corpo.numero && notas.find((n) =>
+    n.numero === corpo.numero && (n.loja || "") === (corpo.loja || ""));
+  if (duplicada) {
+    const juntar = confirm(
+      "Já existe a nota " + corpo.numero + " da loja " + (corpo.loja || "") +
+      " registrada.\n\nOK = juntar os itens novos nela (sem duplicar código)" +
+      "\nCancelar = salvar como nota separada mesmo assim");
+    if (juntar) {
+      const codigosAntigos = (duplicada.codigos || "").split(/[\s,;]+/).filter(Boolean);
+      const todos = [...new Set([...codigosAntigos, ...codigosNotaAtual()])];
+      corpo.codigos = todos.join("\n");
+      corpo.vinculos = { ...(duplicada.vinculos || {}), ...vinculosNota };
+      notaAberta.id = duplicada.id;
+    }
+  }
+  try {
+    if (notaAberta.id)
+      await api("/rest/v1/notas_fiscais?id=eq." + notaAberta.id,
+        { method: "PATCH", headers: { "Prefer": "return=minimal" }, body: JSON.stringify(corpo) });
+    else
+      await api("/rest/v1/notas_fiscais",
+        { method: "POST", headers: { "Prefer": "return=minimal" }, body: JSON.stringify(corpo) });
+    mostrarMsg($("notaMsg"), "Nota salva.", "ok");
+    await carregarNotas();
+  } catch (e) { mostrarMsg($("notaMsg"), "Erro ao salvar: " + e.message, "erro"); }
+}
+async function excluirNota() {
+  if (!confirm("Excluir esta nota do registro?")) return;
+  await api("/rest/v1/notas_fiscais?id=eq." + notaAberta.id, { method: "DELETE" });
+  $("notaDetalhe").innerHTML = ""; notaAberta = null;
+  await carregarNotas();
+}
+async function resolverNota() {
+  const codigos = codigosNotaAtual();
+  if (!codigos.length) return mostrarMsg($("notaMsg"), "Preencha os códigos dos itens primeiro.", "aviso");
+  $("notaResultado").innerHTML = '<p class="hint">Procurando cada código no banco...</p>';
+  const empresa = $("notaEmpresa").value;
+  const linhas = [];
+  for (const cod of codigos) {
+    const norm = normalizar(cod);
+    let achados = [];
+    try {
+      achados = await api("/rest/v1/itens_correcoes?select=codigo,descricao_produto,categoria," +
+        "descricao_categoria,codigo_nfe,rnd,n_fabrica,codigo_barras,empresa" +
+        "&empresa=eq." + empresa +
+        "&or=(codigo_nfe_norm.eq." + norm + ",rnd_norm.eq." + norm +
+        ",n_fabrica_norm.eq." + norm + ",codigo_barras_norm.eq." + norm +
+        ",codigo_norm.eq." + norm + ")&limit=5");
+    } catch (e) { /* segue */ }
+    if (!achados.length) {
+      linhas.push(`<tr><td>${esc(cod)}</td><td><strong>Não achei no banco ${empresa}</strong></td>
+        <td>Item provavelmente não cadastrado, ou o código da nota está diferente do cadastro.
+        Confira o fornecedor e, se for item novo, abra um cadastro pra ele.</td></tr>`);
+    } else {
+      for (const a of achados) {
+        const bate = [a.codigo_nfe, a.rnd, a.n_fabrica, a.codigo_barras, a.codigo]
+          .filter(Boolean).map((v) => normalizar(v)).includes(norm);
+        linhas.push(`<tr><td>${esc(cod)}</td>
+          <td><strong>${esc(a.codigo || "")}</strong> — ${esc(a.descricao_produto || "")}<br>
+          Grupo ${esc(a.categoria || "")} ${esc(a.descricao_categoria || "")}</td>
+          <td>${bate ? "O código existe no cadastro. Se não importou, o problema tende a ser fornecedor da nota diferente do cadastro, ou loja/empresa."
+                     : "Achado por outro código. Confira se o Código NFe do cadastro bate com o da nota — se não bater, corrija na busca."}
+          <br><button class="btn-secundario vincular-item" type="button"
+            data-codigo-nota="${esc(cod)}" data-codigo-item="${esc(a.codigo || "")}"
+            data-descricao="${esc(a.descricao_produto || "")}" data-grupo="${esc(a.categoria || "")}"
+            style="margin-top:8px">${vinculosNota[cod]?.codigo_item === a.codigo ? "✓ Vinculado a este item" : "É este item"}</button></td></tr>`);
+      }
+    }
+  }
+  const vinculados = Object.entries(vinculosNota);
+  const resumoVinculos = vinculados.length
+    ? `<p class="resumo" style="margin-top:14px"><strong>Códigos já relacionados:</strong><br>` +
+      vinculados.map(([cod, v]) =>
+        `${esc(cod)} → <strong>${esc(v.codigo_item)}</strong> ${esc(v.descricao || "")} (grupo ${esc(v.grupo || "")})`
+      ).join("<br>") + "</p>"
+    : "";
+  $("notaResultado").innerHTML = resumoVinculos + `<div class="tabela-wrap" style="margin-top:14px">
+    <table class="itens-grupo" style="min-width:820px"><thead><tr>
+    <th>Código da nota</th><th>O que achei no banco</th><th>Provável motivo / o que fazer</th>
+    </tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
+  $("notaResultado").querySelectorAll(".vincular-item").forEach((b) =>
+    b.addEventListener("click", () => {
+      vinculosNota[b.dataset.codigoNota] = {
+        codigo_item: b.dataset.codigoItem,
+        descricao: b.dataset.descricao,
+        grupo: b.dataset.grupo };
+      b.textContent = "✓ Vinculado a este item";
+      mostrarMsg($("notaMsg"),
+        "Código " + b.dataset.codigoNota + " relacionado ao item " +
+        b.dataset.codigoItem + ". Clique em Salvar nota pra guardar.", "ok");
+    }));
+}
+
 function irParaAba(aba) {
-  if (["cadastros", "ia", "importacao"].includes(aba)) {
+  if (["cadastros", "ia", "importacao", "notas"].includes(aba)) {
     $("submenuCadastros").classList.remove("hidden");
     $("setaCadastros").classList.add("aberta");
     $("btnMenuCadastros").setAttribute("aria-expanded", "true");
@@ -3623,6 +4023,8 @@ function irParaAba(aba) {
   $("abaCadastros").classList.toggle("hidden", aba !== "cadastros");
   $("abaIA").classList.toggle("hidden", aba !== "ia");
   $("abaAnalises").classList.toggle("hidden", aba !== "analises");
+  $("abaNotas").classList.toggle("hidden", aba !== "notas");
+  if (aba === "notas" && !notas.length) carregarNotas();
   if (aba === "analises") carregarAnalises();
   if (aba === "inicio") carregarInicio();
   if (aba === "importacao") carregarHistorico();
