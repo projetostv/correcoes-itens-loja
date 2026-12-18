@@ -642,6 +642,38 @@
   .btn-buscar,.btn-primary,.btn-secundario,.btn-ghost{font-weight:600}
   table th{font-weight:600}
   strong,b{font-weight:600}
+
+  /* layout compacto, linhas juntas */
+  main{padding-top:12px}
+  .card{padding:14px 16px}
+  .layout{gap:12px}
+  .campos{gap:8px}
+  label{margin:8px 0 4px}
+  table th,table td{padding:6px 10px}
+  .imp-linha{margin-top:10px;gap:8px}
+  .busca-sub{margin-bottom:10px}
+  .dash-grade{gap:8px}
+  .hist-linha{padding:6px 0}
+
+  /* analises notas compacta, cabe na tela */
+  #abaAnalisesNotas .dash-grade{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  #abaAnalisesNotas .dash-kpi{padding:12px 14px}
+  #abaAnalisesNotas .dash-kpi strong{font-size:26px}
+  #abaAnalisesNotas .dash-cols{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+  #abaAnalisesNotas .busca-titulo{font-size:22px}
+
+
+
+
+
+  .sem-resp{color:#b3261e}
+
+
+  /* itens da nota em linhas de tabela, juntinhas */
+  .nota-item-codigo,.nota-item-vinculado,.nota-item-correcao{
+    border:0!important;border-bottom:1px solid var(--line)!important;
+    border-radius:0!important;background:transparent!important;box-shadow:none!important}
+  .nota-item-vinculado{background:#eef6ff!important}
 </style>
 </head>
 <body>
@@ -691,7 +723,7 @@
       <h2>Entrar</h2>
       <p class="sub">Equipe BEZERRA OLIVEIRA. Use seu e-mail e senha.</p>
 
-      <div id="configBox">
+      <div id="configBox" class="hidden">
         <label for="inpChave">Chave pública do Supabase (publishable / anon)</label>
         <input class="field" id="inpChave" type="password" autocomplete="off"
                placeholder="Cole a chave pública do projeto">
@@ -734,7 +766,12 @@
         <button class="aba-principal sub-aba" type="button" data-aba="ia"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> Organizar ficha com IA</button>
         <button class="aba-principal sub-aba" type="button" data-aba="importacao"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Importar correções</button>
       </div>
-      <button class="aba-principal" type="button" data-aba="analises"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg> Análises</button>
+      <button class="aba-principal" type="button" id="btnMenuAnalises" aria-expanded="false"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>Análises
+        <span class="seta-submenu" id="setaAnalises">▸</span></button>
+      <div class="submenu hidden" id="submenuAnalises">
+        <button class="aba-principal sub-aba" type="button" data-aba="analises"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>Cadastros</button>
+        <button class="aba-principal sub-aba" type="button" data-aba="analises-notas"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>Notas fiscais</button>
+      </div>
       <button class="aba-principal" type="button" data-aba="notas"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Notas fiscais</button>
       <p class="abas-rodape">155.968 itens na base.<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
@@ -968,6 +1005,7 @@
         <datalist id="listaSolicitantesCad"></datalist>
         <div class="imp-linha">
           <button class="btn-secundario" id="btnRecarregarCadastros" type="button"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg> Recarregar</button>
+          <button class="btn-secundario" id="btnExportarCadastros" type="button">Exportar planilha</button>
           <button class="btn-buscar" id="btnNovoCadastro" type="button"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Novo cadastro</button>
           <button class="btn-secundario" id="btnLimparCad" type="button">Limpar filtros</button>
         </div>
@@ -1010,6 +1048,7 @@
           <label class="btn-secundario" style="cursor:pointer">Importar PDF da nota
             <input type="file" id="inpPdfNota" accept="application/pdf" class="hidden"></label>
           <button class="btn-secundario" id="btnRecarregarNotas" type="button">Recarregar</button>
+          <button class="btn-secundario" id="btnExportarNotas" type="button">Exportar planilha</button>
           <select id="fltNotaMes"></select>
           <select id="fltNotaStatus"><option value="">Todos os status</option>
             <option>Pendente</option><option>Resolvida</option></select>
@@ -1037,6 +1076,18 @@
     </div>
 
 
+
+    <div id="abaAnalisesNotas" class="hidden">
+      <div class="card busca-card">
+        <p class="busca-titulo">Análises das notas fiscais</p>
+        <p class="busca-sub">Notas e itens não importados por mês, motivo, fornecedor e correção feita.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+          <select id="fltAnaliseNotaMes" class="field" style="height:44px;padding:10px 14px;border-radius:12px;width:auto"></select>
+          <button class="btn-secundario" id="btnRecarregarAnaliseNotas" type="button">Recarregar</button>
+        </div>
+        <div id="analiseNotasDashboard"></div>
+      </div>
+    </div>
     <datalist id="listaCompradores"></datalist>
     </div>
    </div>
@@ -1154,7 +1205,8 @@ async function api(caminho, opcoes = {}, jaRenovou = false) {
     ...(opcoes.headers || {})
   };
   if (sessao?.access_token) headers["Authorization"] = "Bearer " + sessao.access_token;
-  const resp = await fetch(SUPABASE_URL + caminho, { ...opcoes, headers });
+  const resp = await fetch(SUPABASE_URL + caminho,
+    { ...opcoes, headers, signal: AbortSignal.timeout(20000) });
   const texto = await resp.text();
   let dados = null;
   try { dados = texto ? JSON.parse(texto) : null; } catch { dados = texto; }
@@ -1375,6 +1427,22 @@ async function buscar() {
       });
     }
 
+    if (!encontrados.length && termo) {
+      try {
+        if (!notas.length) await carregarNotas();
+        const codigosItens = [];
+        for (const n of notas)
+          for (const [codNota, v] of Object.entries(n.vinculos || {}))
+            if (normalizar(codNota) === normalizar(termo) && v.codigo_item)
+              codigosItens.push(v.codigo_item);
+        for (const cod of [...new Set(codigosItens)]) {
+          const achados = await consultarItens(
+            ["codigo_norm.eq." + normalizar(cod), ...filtros]);
+          achados.forEach((i) => i._achouPor = ["código da nota vinculado"]);
+          encontrados.push(...achados);
+        }
+      } catch { /* segue sem vinculo */ }
+    }
     resultados = encontrados;
     renderizarResultados(termo, parcialUsado);
   } catch (e) {
@@ -1505,11 +1573,35 @@ function selecionarItem(linhaPlanilha) {
         <button class="btn-salvar" id="btnSalvarItem" type="button">Salvar alterações</button>
         <button class="btn-copiar" id="btnDesfazerItem" type="button">Desfazer mudanças</button>
         <button class="btn-copiar" id="btnCopiarCodigo" type="button">Copiar código do item</button>
+        <button class="btn-copiar" id="btnHistoricoItem" type="button">Histórico do item</button>
       </div>
       <div id="correcaoMsg"></div>
     </div>
   </div>`;
 
+  $("btnHistoricoItem").addEventListener("click", async () => {
+    let area = $("historicoItem");
+    if (!area) {
+      area = document.createElement("div"); area.id = "historicoItem";
+      area.style.marginTop = "14px"; $("areaDetalhe").appendChild(area);
+    }
+    area.innerHTML = '<p class="hint">Carregando histórico...</p>';
+    try {
+      const dados = await api("/rest/v1/correcoes_itens?linha_planilha=eq." +
+        i.linha_planilha + "&select=criado_em,campo,valor_antes,valor_depois,referencia_nota,observacao" +
+        "&order=criado_em.desc&limit=100");
+      area.innerHTML = '<p class="busca-titulo" style="font-size:18px">Histórico do item</p>' +
+        (dados.length ? dados.map((h) => `<div class="hist-linha">
+          <span class="hist-data">${esc(new Date(h.criado_em).toLocaleString("pt-BR"))}</span>
+          <span class="seta">${esc(ROTULOS_CAMPOS[h.campo] || h.campo)}:</span>
+          <span>${esc(h.valor_antes || "(vazio)")}</span><span class="seta">→</span>
+          <span class="valor-novo">${esc(h.valor_depois || "")}</span>
+          ${h.referencia_nota ? `<span>nota ${esc(h.referencia_nota)}</span>` : ""}
+          ${h.observacao ? `<span>${esc(h.observacao)}</span>` : ""}</div>`).join("")
+        : '<p class="hint">Nenhuma correção registrada neste item ainda.</p>');
+      area.scrollIntoView({ behavior: "smooth" });
+    } catch (e) { area.innerHTML = '<p class="hint">Erro: ' + esc(e.message) + "</p>"; }
+  });
   document.querySelectorAll(".edit-campo").forEach((input) => {
     input.addEventListener("input", () => marcarCampoAlterado(input));
   });
@@ -3411,10 +3503,28 @@ async function carregarInicio() {
             data-inicio-cadastro="${c.id}" title="Clique para abrir">
           <td>${dataBR(c.data_solicitada)}</td>
           <td class="desc">${esc(c.fornecedor || "")}</td>
-          <td>${c.responsavel ? esc(c.responsavel) : '<strong style="color:#b3261e">sem responsável</strong>'}</td>
+          <td>${c.responsavel ? esc(c.responsavel) : '<strong class="sem-resp">sem responsável</strong>'}</td>
         </tr>`).join("")}</tbody></table></div>
       ${lista.length > 8 ? `<p class="hint">E mais ${lista.length - 8} pendente(s) na aba Cadastros.</p>` : ""}`
       : '<p class="hint"><svg class=&quot;icone-svg&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;><circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;8.5&quot;/><path d=&quot;M8.5 12.5l2.5 2.5 4.5-5&quot;/></svg> Nenhum cadastro pendente. Tudo em dia!</p>';
+    try {
+      if (!notas.length) await carregarNotas();
+      const limite = Date.now() - 7 * 24 * 3600 * 1000;
+      const antigas = notas.filter((n) => n.status !== "Resolvida" &&
+        (empresaAtual === "GERAL" || !n.empresa || n.empresa === empresaAtual) &&
+        new Date(n.criado_em).getTime() < limite);
+      if (antigas.length)
+        $("inicioPendentes").innerHTML =
+          `<div class="msg aviso" style="display:block;margin-bottom:12px">
+            <strong>${antigas.length} nota(s) pendente(s) há mais de 7 dias:</strong>
+            ${antigas.slice(0, 5).map((n) =>
+              esc(n.numero || "") + " (" + esc(n.fornecedor || "") + ")").join(", ")}
+            — <a href="#" id="irNotasAntigas">abrir Notas fiscais</a></div>` +
+          $("inicioPendentes").innerHTML;
+      $("irNotasAntigas")?.addEventListener("click", (e) => {
+        e.preventDefault(); irParaAba("notas");
+      });
+    } catch { /* sem alerta */ }
     document.querySelectorAll("[data-inicio-cadastro]").forEach((el) =>
       el.addEventListener("click", async () => {
         irParaAba("cadastros");
@@ -3518,7 +3628,7 @@ function agruparAnalise(lista, chave, valor) {
   }
   return Object.entries(mapa).sort((a, b) => b[1] - a[1]);
 }
-function renderizarAnalises() {
+async function renderizarAnalises() {
   const indice = mesesAnalise.indexOf(mesAnalise);
   $("btnMesAnterior").disabled = indice <= 0;
   $("btnMesProximo").disabled = indice >= mesesAnalise.length - 1;
@@ -3585,6 +3695,31 @@ function renderizarAnalises() {
         </div>
       </div>
     </div>`;
+  try {
+    if (!notas.length) await carregarNotas();
+    const notasMes = notas.filter((n) =>
+      (empresaAtual === "GERAL" || !n.empresa || n.empresa === empresaAtual) &&
+      String(n.data_emissao || n.criado_em || "").slice(0, 7) === mesAnalise);
+    const itensNotas = notasMes.reduce((a, n) => a + qtdCodigosNota(n), 0);
+    const pendNotas = notasMes.filter((n) => n.status !== "Resolvida").length;
+    const topMotivo = agruparAnalise(notasMes,
+      (n) => n.motivo || "Sem motivo", () => 1)[0];
+    const topFornNota = agruparAnalise(notasMes,
+      (n) => nomeUnificado(n.fornecedor), () => 1)[0];
+    $("analiseDashboard").innerHTML += `
+      <div class="dash-grade" style="margin-top:14px">
+        <div class="dash-kpi claro"><strong>${notasMes.length}</strong>
+          <span>notas fiscais no mês</span></div>
+        <div class="dash-kpi claro"><strong>${itensNotas}</strong>
+          <span>itens não importados no mês</span></div>
+        <div class="dash-kpi claro"><strong>${pendNotas}</strong>
+          <span>notas pendentes no mês</span></div>
+        <div class="dash-kpi claro"><strong>${esc(topMotivo?.[0] || "—")}</strong>
+          <span>motivo mais comum · ${topMotivo?.[1] || 0} nota(s)</span></div>
+        <div class="dash-kpi claro"><strong>${esc(topFornNota?.[0] || "—")}</strong>
+          <span>fornecedor com mais notas · ${topFornNota?.[1] || 0}</span></div>
+      </div>`;
+  } catch { /* sem notas nas analises */ }
   if (areaAnalise === "mes-responsavel") {
     $("areaAnalises").innerHTML = '<div class="analises-rolagem">' +
       barrasAnalise("Itens cadastrados por mês",
@@ -3666,20 +3801,98 @@ async function carregarHistorico() {
   }
 }
 
+
+async function carregarAnalisesNotas() {
+  if (!notas.length) await carregarNotas();
+  const base = notas.filter((n) =>
+    empresaAtual === "GERAL" || !n.empresa || n.empresa === empresaAtual);
+  const meses = [...new Set(base.map((n) =>
+    String(n.data_emissao || n.criado_em || "").slice(0, 7)).filter(Boolean))].sort().reverse();
+  const sel = $("fltAnaliseNotaMes");
+  const atual = sel.value || meses[0] || "";
+  sel.innerHTML = meses.map((m) =>
+    `<option value="${m}" ${m === atual ? "selected" : ""}>${nomeMesAnalise(m)}</option>`).join("");
+  const doMes = base.filter((n) =>
+    String(n.data_emissao || n.criado_em || "").slice(0, 7) === atual);
+  const itens = doMes.reduce((a, n) => a + qtdCodigosNota(n), 0);
+  const pend = doMes.filter((n) => n.status !== "Resolvida");
+  const correcoes = [];
+  doMes.forEach((n) => Object.values(n.vinculos || {})
+    .forEach((v) => { if (v.correcao) correcoes.push({ correcao: v.correcao }); }));
+  $("analiseNotasDashboard").innerHTML = `
+    <div class="dash-grade">
+      <div class="dash-kpi"><strong>${doMes.length}</strong><span>notas no mês</span></div>
+      <div class="dash-kpi claro"><strong>${itens}</strong><span>itens não importados</span></div>
+      <div class="dash-kpi claro"><strong>${pend.length}</strong>
+        <span>notas pendentes · ${pend.reduce((a, n) => a + qtdCodigosNota(n), 0)} itens</span></div>
+      <div class="dash-kpi claro"><strong>${doMes.length - pend.length}</strong><span>notas resolvidas</span></div>
+    </div>
+    <div class="dash-cols" style="margin-top:14px">
+      ${barrasAnalise("Motivos", "Notas por motivo no mês",
+        agruparAnalise(doMes, (n) => n.motivo || "Sem motivo", () => 1), "notas")}
+      ${barrasAnalise("Fornecedores", "Notas por fornecedor no mês",
+        agruparAnalise(doMes, (n) => nomeUnificado(n.fornecedor), () => 1), "notas")}
+    </div>
+    <div class="dash-cols" style="margin-top:14px">
+      ${barrasAnalise("Correções feitas", "Itens por tipo de correção no mês",
+        agruparAnalise(correcoes, (c) => c.correcao, () => 1), "itens")}
+      ${barrasAnalise("Últimos meses", "Notas por mês",
+        meses.slice(0, 6).reverse().map((m) => [nomeMesAnalise(m),
+          base.filter((n) => String(n.data_emissao || n.criado_em || "").slice(0, 7) === m).length]),
+        "notas")}
+    </div>`;
+}
+
+
+function baixarCsv(nome, linhas) {
+  const csv = "\ufeff" + linhas.map((l) => l.map((v) =>
+    '"' + String(v ?? "").replace(/"/g, '""') + '"').join(";")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
 /* ================= eventos ================= */
 $("btnEntrar").addEventListener("click", entrar);
 $("inpSenha").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(); });
 $("btnSair").addEventListener("click", sair);
+localStorage.removeItem("temaEscuro");
 $("btnNovaNota").addEventListener("click", () => abrirNota(null));
 $("inpPdfNota").addEventListener("change", (e) => importarPdfNota(e.target.files[0]));
 $("btnRecarregarNotas").addEventListener("click", carregarNotas);
+$("btnExportarNotas").addEventListener("click", async () => {
+  if (!notas.length) await carregarNotas();
+  baixarCsv("notas-fiscais.csv",
+    [["Número", "Fornecedor", "Loja", "Empresa", "Emissão", "Motivo", "Status",
+      "Itens", "Códigos", "Responsável", "Observação"],
+     ...notas.map((n) => [n.numero, n.fornecedor, n.loja, n.empresa,
+       dataBR(n.data_emissao), n.motivo, n.status, qtdCodigosNota(n),
+       codigosDaNota(n).join(", "), n.responsavel, n.observacao])]);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
+    e.preventDefault(); irParaAba("busca"); $("inpBusca").focus();
+  }
+});
 ["fltNotaMes", "fltNotaStatus"].forEach((id) =>
   $(id).addEventListener("change", renderizarNotas));
 $("fltNotaBusca").addEventListener("input", renderizarNotas);
+$("btnMenuAnalises").addEventListener("click", () => {
+  $("submenuAnalises").classList.remove("hidden");
+  $("setaAnalises").classList.add("aberta");
+  $("btnMenuAnalises").setAttribute("aria-expanded", "true");
+  irParaAba("analises");
+});
+$("fltAnaliseNotaMes").addEventListener("change", carregarAnalisesNotas);
+$("btnRecarregarAnaliseNotas").addEventListener("click", async () => {
+  notas = []; await carregarAnalisesNotas();
+});
 $("btnMenuCadastros").addEventListener("click", () => {
-  const aberto = !$("submenuCadastros").classList.toggle("hidden");
-  $("setaCadastros").classList.toggle("aberta", aberto);
-  $("btnMenuCadastros").setAttribute("aria-expanded", String(aberto));
+  $("submenuCadastros").classList.remove("hidden");
+  $("setaCadastros").classList.add("aberta");
+  $("btnMenuCadastros").setAttribute("aria-expanded", "true");
+  irParaAba("cadastros");
 });
 $("seletorEmpresa").addEventListener("change", async (e) => {
   empresaAtual = e.target.value;
@@ -3761,7 +3974,7 @@ function renderizarNotas() {
       <td>${esc(n.numero || "")}</td><td class="desc">${esc(n.fornecedor || "")}</td>
       <td>${esc(n.loja || "")}</td><td>${esc(n.empresa || "")}</td>
       <td>${dataBR(n.data_emissao)}</td><td>${qtdCodigosNota(n)}</td>
-      <td>${esc(n.motivo || "")}</td><td>${esc(n.status || "Pendente")}</td></tr>`).join("") +
+      <td>${esc(n.motivo || "")}</td><td><span class="status-pill ${n.status === "Resolvida" ? "status-concluido" : "status-pendente"}">${esc(n.status || "Pendente")}</span></td></tr>`).join("") +
     "</tbody></table></div>"
     : '<p class="hint">Nenhuma nota registrada ainda. Clique em Nova nota.</p>';
   $("areaNotas").querySelectorAll("[data-nota]").forEach((el) =>
@@ -3774,7 +3987,10 @@ function abrirNota(id) {
   const n = notaAberta;
   vinculosNota = { ...(n.vinculos || {}) };
   $("notaDetalhe").innerHTML = `<div class="card" style="margin-top:16px">
-    <p class="busca-titulo">${n.id ? "Nota " + esc(n.numero || "") : "Nova nota"}</p>
+    <div style="display:flex;align-items:center;gap:10px">
+      <p class="busca-titulo" style="flex:1;margin:0">${n.id ? "Nota " + esc(n.numero || "") : "Nova nota"}</p>
+      <button class="btn-secundario" id="btnFecharNotaTopo" type="button">Fechar</button>
+    </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
       <div><label>Número da nota</label><input class="field" id="notaNumero" value="${esc(n.numero || "")}"></div>
       <div><label>Fornecedor (manual)</label><input class="field" id="notaFornecedor" value="${esc(n.fornecedor || "")}"></div>
@@ -3790,14 +4006,20 @@ function abrirNota(id) {
         <option ${n.status !== "Resolvida" ? "selected" : ""}>Pendente</option>
         <option ${n.status === "Resolvida" ? "selected" : ""}>Resolvida</option></select></div>
       <div><label>Responsável</label><input class="field" id="notaResponsavel" value="${esc(n.responsavel || "")}"></div>
+      <div><label>Grupo dos itens (pra procurar)</label>
+        <input class="field" id="notaGrupo" list="listaGruposNota" placeholder="Ex.: 285 ou parte do nome"
+          value="${esc(n.grupo || "")}"></div>
     </div>
     <label>Itens não importados (um campo pra cada item)</label>
     <div id="notaItens"></div>
     <button class="btn-secundario" id="btnAddItemNota" type="button" style="margin-top:8px">+ Adicionar item</button>
     <label>Observação</label>
     <textarea class="field" id="notaObs" rows="2">${esc(n.observacao || "")}</textarea>
-    <label>Foto/PDF da nota ${n.arquivo_nome ? "(" + esc(n.arquivo_nome) + " já anexado)" : ""}</label>
-    <input type="file" id="notaArquivo" accept="image/*,.pdf">
+    <label>Foto/PDF da nota ${n.arquivo_nome ? "(" + esc(n.arquivo_nome) + " já guardado)" : ""}</label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input type="file" id="notaArquivo" accept="image/*,.pdf" style="flex:1">
+      ${n.arquivo_nome ? '<button class="btn-secundario" id="btnVerArquivoNota" type="button">Ver arquivo guardado</button>' : ""}
+    </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
       <button class="btn-buscar" id="btnSalvarNota" type="button">Salvar nota</button>
       <button class="btn-secundario" id="btnResolverNota" type="button">Procurar códigos no banco</button>
@@ -3809,23 +4031,106 @@ function abrirNota(id) {
   const codigosIniciais = (n.codigos || "").split(/[\s,;]+/).filter(Boolean);
   (codigosIniciais.length ? codigosIniciais : ["", "", "", ""]).forEach((c) => adicionarCampoItemNota(c));
   $("btnAddItemNota").addEventListener("click", () => adicionarCampoItemNota(""));
+  $("notaMotivo").addEventListener("change", () => {
+    const mapa = { "Código NFe": "Código NFe corrigido",
+      "Fornecedor": "Fornecedor corrigido",
+      "Item não cadastrado": "Item cadastrado",
+      "Código de barras": "Código de barras corrigido",
+      "Outro": "Outro" };
+    const correcao = mapa[$("notaMotivo").value];
+    if (correcao)
+      document.querySelectorAll(".nota-item-correcao").forEach((sel) => sel.value = correcao);
+  });
   $("btnSalvarNota").addEventListener("click", salvarNota);
   $("btnResolverNota").addEventListener("click", resolverNota);
-  $("btnFecharNota").addEventListener("click", () => { $("notaDetalhe").innerHTML = ""; notaAberta = null; });
+  if (!$("listaGruposNota")) {
+    const dl = document.createElement("datalist");
+    dl.id = "listaGruposNota";
+    dl.innerHTML = (empresaAtual === "NE" ? GRUPOS_NE : GRUPOS)
+      .map(([numero, nome]) => `<option value="${esc(numero)}">${esc(nome)}</option>`).join("");
+    document.body.appendChild(dl);
+  }
+  $("notaGrupo")?.addEventListener("change", () => {
+    if ($("notaGrupo").value.trim() && codigosNotaAtual().length) resolverNota();
+  });
+  const fecharNota = () => { $("notaDetalhe").innerHTML = ""; notaAberta = null; };
+  $("btnFecharNota").addEventListener("click", fecharNota);
+  $("btnFecharNotaTopo").addEventListener("click", fecharNota);
   if (n.id) $("btnExcluirNota").addEventListener("click", excluirNota);
+  $("btnVerArquivoNota")?.addEventListener("click", async () => {
+    try {
+      const [arq] = await api("/rest/v1/notas_fiscais?id=eq." + n.id +
+        "&select=arquivo_nome,arquivo_mime,arquivo_base64");
+      if (!arq?.arquivo_base64) return alert("Nenhum arquivo guardado nesta nota.");
+      const bytes = Uint8Array.from(atob(arq.arquivo_base64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes],
+        { type: arq.arquivo_mime || "application/pdf" }));
+      $("janelaNota")?.remove();
+      const janela = document.createElement("div");
+      janela.id = "janelaNota";
+      janela.style.cssText = "position:fixed;inset:0;z-index:300;background:rgba(2,11,30,.72);" +
+        "display:flex;align-items:center;justify-content:center;padding:18px";
+      janela.innerHTML = `<div style="background:#fff;border-radius:16px;width:min(560px,100%);" +
+        "max-height:94vh;display:flex;flex-direction:column;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5e7eb">
+          <strong style="flex:1">${esc(arq.arquivo_nome || "Nota")}</strong>
+          <a class="btn-buscar" href="${url}" download="${esc(arq.arquivo_nome || "nota.pdf")}"
+            style="text-decoration:none">Download</a>
+          <button class="btn-secundario" id="btnFecharJanelaNota" type="button">Fechar</button>
+        </div>
+        ${(arq.arquivo_mime || "").startsWith("image/")
+          ? `<img src="${url}" alt="Foto da nota" style="width:100%;overflow:auto">`
+          : `<iframe src="${url}" title="PDF da nota"
+               style="width:100%;aspect-ratio:210/297;border:0;background:#fff"></iframe>`}
+      </div>`;
+      document.body.appendChild(janela);
+      const fechar = () => { janela.remove(); URL.revokeObjectURL(url); };
+      janela.querySelector("#btnFecharJanelaNota").addEventListener("click", fechar);
+      janela.addEventListener("click", (e) => { if (e.target === janela) fechar(); });
+    } catch (e) { alert("Erro ao abrir o arquivo: " + e.message); }
+  });
   $("notaDetalhe").scrollIntoView({ behavior: "smooth" });
 }
 function adicionarCampoItemNota(codigo) {
   const linha = document.createElement("div");
-  linha.style.cssText = "display:flex;gap:8px;margin-top:8px;align-items:center";
+  linha.style.cssText = "display:flex;gap:2px;margin-top:0;align-items:center";
   const vinc = vinculosNota[codigo];
   linha.innerHTML = `<span class="hint" style="min-width:64px">Item ${$("notaItens").children.length + 1}</span>
-    <input class="field nota-item-codigo" placeholder="Código do item na nota" value="${esc(codigo || "")}" style="flex:1">
-    <input class="field nota-item-vinculado" readonly
-      placeholder="Item vinculado do banco"
+    <input class="field nota-item-codigo" placeholder="Código do item na nota" value="${esc(codigo || "")}" style="flex:.55;height:30px;padding:4px 10px;margin:0">
+    <input class="field nota-item-vinculado"
+      placeholder="Digite o código do item do banco pra relacionar"
       value="${vinc ? esc(vinc.codigo_item + " — " + (vinc.descricao || "")) : ""}"
-      style="flex:1.4;background:#eef6ff">
+      style="flex:1.45;background:#eef6ff;height:30px;padding:4px 10px;margin:0">
+    <select class="nota-item-correcao" style="flex:.8;height:30px;padding:4px 10px;margin:0">
+      ${["", "Código NFe corrigido", "Fornecedor corrigido", "Item cadastrado",
+         "Código de barras corrigido", "Só vinculado", "Outro"]
+        .map((o) => `<option ${vinc?.correcao === o ? "selected" : ""}>${o}</option>`).join("")}
+    </select>
     <button class="btn-secundario" type="button" title="Remover item">×</button>`;
+  linha.querySelector(".nota-item-vinculado").addEventListener("change", async (e) => {
+    const codNota = linha.querySelector(".nota-item-codigo").value.trim();
+    const digitado = e.target.value.trim().split("—")[0].trim();
+    if (!digitado) {
+      if (codNota) delete vinculosNota[codNota];
+      e.target.value = "";
+      return;
+    }
+    if (!codNota) return;
+    try {
+      const achados = await api("/rest/v1/itens_correcoes?select=codigo,descricao_produto,categoria" +
+        "&empresa=eq." + $("notaEmpresa").value +
+        "&codigo_norm.eq." + normalizar(digitado) + "&limit=1");
+      if (!achados.length) {
+        alert("Não achei o item " + digitado + " no banco " + $("notaEmpresa").value + ".");
+        return;
+      }
+      const a = achados[0];
+      vinculosNota[codNota] = { ...(vinculosNota[codNota] || {}),
+        codigo_item: a.codigo, descricao: a.descricao_produto || "",
+        grupo: a.categoria || "" };
+      e.target.value = a.codigo + " — " + (a.descricao_produto || "");
+    } catch (err) { alert("Erro ao relacionar: " + err.message); }
+  });
   linha.querySelector("button").addEventListener("click", () => {
     linha.remove();
     [...$("notaItens").children].forEach((l, i) =>
@@ -3993,6 +4298,13 @@ async function salvarNota() {
       r.readAsDataURL(arq);
     });
   }
+  document.querySelectorAll(".nota-item-codigo").forEach((inp) => {
+    const cod = inp.value.trim();
+    const sel = inp.closest("div").querySelector(".nota-item-correcao");
+    if (cod && sel?.value)
+      vinculosNota[cod] = { ...(vinculosNota[cod] || {}), correcao: sel.value };
+  });
+  corpo.vinculos = vinculosNota;
   const duplicada = !notaAberta.id && corpo.numero && notas.find((n) =>
     n.numero === corpo.numero && (n.loja || "") === (corpo.loja || ""));
   if (duplicada) {
@@ -4030,18 +4342,29 @@ async function resolverNota() {
   if (!codigos.length) return mostrarMsg($("notaMsg"), "Preencha os códigos dos itens primeiro.", "aviso");
   $("notaResultado").innerHTML = '<p class="hint">Procurando cada código no banco...</p>';
   const empresa = $("notaEmpresa").value;
+  const grupo = ($("notaGrupo")?.value || "").trim();
+  const filtroGrupo = !grupo ? "" : (/^\d+$/.test(grupo)
+    ? "&categoria=eq." + encodeURIComponent(grupo.padStart(3, "0"))
+    : "&descricao_categoria=ilike.*" + encodeURIComponent(grupo) + "*");
   const linhas = [];
+  let feitos = 0;
   for (const cod of codigos) {
+    $("notaResultado").innerHTML =
+      `<p class="hint">Procurando código ${++feitos} de ${codigos.length}...</p>`;
     const norm = normalizar(cod);
     let achados = [];
     try {
       achados = await api("/rest/v1/itens_correcoes?select=linha_planilha,codigo,descricao_produto,categoria," +
         "descricao_categoria,codigo_nfe,rnd,n_fabrica,codigo_barras,empresa" +
-        "&empresa=eq." + empresa +
+        "&empresa=eq." + empresa + filtroGrupo +
         "&or=(codigo_nfe_norm.eq." + norm + ",rnd_norm.eq." + norm +
         ",n_fabrica_norm.eq." + norm + ",codigo_barras_norm.eq." + norm +
         ",codigo_norm.eq." + norm + ")&limit=5");
-    } catch (e) { /* segue */ }
+    } catch (e) {
+      linhas.push(`<tr><td>${esc(cod)}</td><td><strong>Erro ao procurar</strong></td>
+        <td>${esc(e.message)} — tente de novo; se repetir, saia e entre de novo.</td></tr>`);
+      continue;
+    }
     if (!achados.length) {
       linhas.push(`<tr><td>${esc(cod)}</td><td><strong>Não achei no banco ${empresa}</strong></td>
         <td>Item provavelmente não cadastrado, ou o código da nota está diferente do cadastro.
@@ -4073,10 +4396,17 @@ async function resolverNota() {
         `${esc(cod)} → <strong>${esc(v.codigo_item)}</strong> ${esc(v.descricao || "")} (grupo ${esc(v.grupo || "")})`
       ).join("<br>") + "</p>"
     : "";
-  $("notaResultado").innerHTML = resumoVinculos + `<div class="tabela-wrap" style="margin-top:14px">
+  const repetidos = codigos.filter((cod) => notas.some((n) =>
+    n.id !== notaAberta?.id && codigosDaNota(n).some((c) =>
+      normalizar(c) === normalizar(cod))));
+  const avisoRepetidos = repetidos.length
+    ? `<div class="msg aviso" style="display:block;margin-top:14px">Atenção: ${repetidos.length} código(s) já apareceram em outra nota: ${repetidos.map(esc).join(", ")}</div>`
+    : "";
+  $("notaResultado").innerHTML = avisoRepetidos + resumoVinculos + `<div class="tabela-wrap" style="margin-top:14px">
     <table class="itens-grupo" style="min-width:820px"><thead><tr>
     <th>Código da nota</th><th>O que achei no banco</th><th>Provável motivo / o que fazer</th>
     </tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
+  $("notaResultado").scrollIntoView({ behavior: "smooth" });
   $("notaResultado").querySelectorAll(".inserir-item-nota").forEach((b) =>
     b.addEventListener("click", async () => {
       const codNota = b.dataset.codigoNota;
@@ -4096,8 +4426,8 @@ async function resolverNota() {
             valor_depois: codNota,
             referencia_nota: $("notaNumero").value.trim() || null,
             observacao: "Corrigido pela nota fiscal" }) }).catch(() => {});
-        vinculosNota[codNota] = { codigo_item: b.dataset.codigoItem,
-          descricao: "", grupo: "" };
+        vinculosNota[codNota] = { ...(vinculosNota[codNota] || {}),
+          codigo_item: b.dataset.codigoItem, correcao: "Código NFe corrigido" };
         b.textContent = "✓ NFe corrigido";
         b.disabled = true;
         mostrarMsg($("notaMsg"),
@@ -4141,6 +4471,12 @@ function irParaAba(aba) {
   $("abaIA").classList.toggle("hidden", aba !== "ia");
   $("abaAnalises").classList.toggle("hidden", aba !== "analises");
   $("abaNotas").classList.toggle("hidden", aba !== "notas");
+  $("abaAnalisesNotas").classList.toggle("hidden", aba !== "analises-notas");
+  if (["analises", "analises-notas"].includes(aba)) {
+    $("submenuAnalises").classList.remove("hidden");
+    $("setaAnalises").classList.add("aberta");
+  }
+  if (aba === "analises-notas") carregarAnalisesNotas();
   if (aba === "notas" && !notas.length) carregarNotas();
   if (aba === "analises") carregarAnalises();
   if (aba === "inicio") carregarInicio();
@@ -4152,7 +4488,7 @@ function irParaAba(aba) {
   else if (aba === "busca") $("inpBusca").focus();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-document.querySelectorAll(".aba-principal").forEach((btn) => {
+document.querySelectorAll(".aba-principal[data-aba]").forEach((btn) => {
   btn.addEventListener("click", () => irParaAba(btn.dataset.aba));
 });
 document.querySelectorAll("[data-ir]").forEach((btn) => {
@@ -4212,6 +4548,15 @@ $("btnLinkCompradores").addEventListener("click", async () => {
   } catch (e) {
     prompt("Link dos compradores:", link);
   }
+});
+$("btnExportarCadastros").addEventListener("click", async () => {
+  if (!cadastros.length) await carregarCadastros();
+  baixarCsv("cadastros.csv",
+    [["Solicitado", "Conclusão", "Empresa", "Fornecedor", "Comprador",
+      "Quantidade", "Responsável", "Status", "Observação"],
+     ...cadastros.map((c) => [dataBR(c.data_solicitada), dataBR(c.data_conclusao),
+       c.empresa, c.fornecedor, c.solicitante, c.quantidade, c.responsavel,
+       c.status, c.observacao])]);
 });
 $("btnRecarregarCadastros").addEventListener("click", async () => {
   const btn = $("btnRecarregarCadastros");
