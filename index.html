@@ -3765,8 +3765,13 @@ function abrirNota(id) {
 function adicionarCampoItemNota(codigo) {
   const linha = document.createElement("div");
   linha.style.cssText = "display:flex;gap:8px;margin-top:8px;align-items:center";
+  const vinc = vinculosNota[codigo];
   linha.innerHTML = `<span class="hint" style="min-width:64px">Item ${$("notaItens").children.length + 1}</span>
-    <input class="field nota-item-codigo" placeholder="Código do item na nota" value="${esc(codigo || "")}">
+    <input class="field nota-item-codigo" placeholder="Código do item na nota" value="${esc(codigo || "")}" style="flex:1">
+    <input class="field nota-item-vinculado" readonly
+      placeholder="Item vinculado do banco"
+      value="${vinc ? esc(vinc.codigo_item + " — " + (vinc.descricao || "")) : ""}"
+      style="flex:1.4;background:#eef6ff">
     <button class="btn-secundario" type="button" title="Remover item">×</button>`;
   linha.querySelector("button").addEventListener("click", () => {
     linha.remove();
@@ -3977,7 +3982,7 @@ async function resolverNota() {
     const norm = normalizar(cod);
     let achados = [];
     try {
-      achados = await api("/rest/v1/itens_correcoes?select=codigo,descricao_produto,categoria," +
+      achados = await api("/rest/v1/itens_correcoes?select=linha_planilha,codigo,descricao_produto,categoria," +
         "descricao_categoria,codigo_nfe,rnd,n_fabrica,codigo_barras,empresa" +
         "&empresa=eq." + empresa +
         "&or=(codigo_nfe_norm.eq." + norm + ",rnd_norm.eq." + norm +
@@ -4000,7 +4005,11 @@ async function resolverNota() {
           <br><button class="btn-secundario vincular-item" type="button"
             data-codigo-nota="${esc(cod)}" data-codigo-item="${esc(a.codigo || "")}"
             data-descricao="${esc(a.descricao_produto || "")}" data-grupo="${esc(a.categoria || "")}"
-            style="margin-top:8px">${vinculosNota[cod]?.codigo_item === a.codigo ? "✓ Vinculado a este item" : "É este item"}</button></td></tr>`);
+            style="margin-top:8px">${vinculosNota[cod]?.codigo_item === a.codigo ? "✓ Vinculado a este item" : "É este item"}</button>
+          <button class="btn-buscar inserir-item-nota" type="button"
+            data-codigo-nota="${esc(cod)}" data-linha="${a.linha_planilha}"
+            data-codigo-item="${esc(a.codigo || "")}" data-nfe-atual="${esc(a.codigo_nfe || "")}"
+            style="margin-top:8px;margin-left:8px">Vincular e corrigir o NFe</button></td></tr>`);
       }
     }
   }
@@ -4015,6 +4024,36 @@ async function resolverNota() {
     <table class="itens-grupo" style="min-width:820px"><thead><tr>
     <th>Código da nota</th><th>O que achei no banco</th><th>Provável motivo / o que fazer</th>
     </tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
+  $("notaResultado").querySelectorAll(".inserir-item-nota").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const codNota = b.dataset.codigoNota;
+      if (!confirm("Corrigir o Código NFe do item " + b.dataset.codigoItem +
+        " de \"" + (b.dataset.nfeAtual || "vazio") + "\" para \"" + codNota +
+        "\"?\n\nAssim, na próxima nota esse item importa direto.")) return;
+      try {
+        await api("/rest/v1/itens_correcoes?linha_planilha=eq." + b.dataset.linha, {
+          method: "PATCH", headers: { "Prefer": "return=minimal" },
+          body: JSON.stringify({ codigo_nfe: codNota }) });
+        await api("/rest/v1/correcoes_itens", {
+          method: "POST", headers: { "Prefer": "return=minimal" },
+          body: JSON.stringify({
+            linha_planilha: Number(b.dataset.linha),
+            campo: "codigo_nfe",
+            valor_antes: b.dataset.nfeAtual || null,
+            valor_depois: codNota,
+            referencia_nota: $("notaNumero").value.trim() || null,
+            observacao: "Corrigido pela nota fiscal" }) }).catch(() => {});
+        vinculosNota[codNota] = { codigo_item: b.dataset.codigoItem,
+          descricao: "", grupo: "" };
+        b.textContent = "✓ NFe corrigido";
+        b.disabled = true;
+        mostrarMsg($("notaMsg"),
+          "Item " + b.dataset.codigoItem + " corrigido com o código " + codNota +
+          ". Clique em Salvar nota pra guardar o vínculo.", "ok");
+      } catch (e) {
+        mostrarMsg($("notaMsg"), "Erro ao corrigir: " + e.message, "erro");
+      }
+    }));
   $("notaResultado").querySelectorAll(".vincular-item").forEach((b) =>
     b.addEventListener("click", () => {
       vinculosNota[b.dataset.codigoNota] = {
@@ -4022,6 +4061,11 @@ async function resolverNota() {
         descricao: b.dataset.descricao,
         grupo: b.dataset.grupo };
       b.textContent = "✓ Vinculado a este item";
+      document.querySelectorAll(".nota-item-codigo").forEach((inp) => {
+        if (inp.value.trim() === b.dataset.codigoNota)
+          inp.closest("div").querySelector(".nota-item-vinculado").value =
+            b.dataset.codigoItem + " — " + b.dataset.descricao;
+      });
       mostrarMsg($("notaMsg"),
         "Código " + b.dataset.codigoNota + " relacionado ao item " +
         b.dataset.codigoItem + ". Clique em Salvar nota pra guardar.", "ok");
