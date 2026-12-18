@@ -626,6 +626,22 @@
     align-items:center;justify-content:center;font-size:15px}
   #fltNotaMes,#fltNotaStatus{width:auto;min-width:170px}
   #fltNotaBusca{max-width:320px}
+
+  /* fonte profissional do menu, sem negrito */
+  .abas-principais,.aba-principal,.abas-titulo,.abas-rodape{
+    font-family:"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif}
+  .aba-principal{font-weight:500;letter-spacing:.01em}
+  .aba-principal.ativa{font-weight:600}
+  .abas-titulo{font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+
+  /* fonte profissional no site todo, sem negrito pesado */
+  body,button,input,select,textarea,table{
+    font-family:"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif}
+  h1,h2,h3,.busca-titulo,.inicio-hero h2{font-weight:600;letter-spacing:.01em}
+  label,.rotulo{font-weight:500}
+  .btn-buscar,.btn-primary,.btn-secundario,.btn-ghost{font-weight:600}
+  table th{font-weight:600}
+  strong,b{font-weight:600}
 </style>
 </head>
 <body>
@@ -1099,7 +1115,39 @@ function valorOuVazio(v) {
   return v && String(v).trim() ? esc(v) : '<span class="vazio">—</span>';
 }
 
-async function api(caminho, opcoes = {}) {
+/* O access token vence durante o uso (JWT expired). Quando isso acontece,
+   renova a sessão com o refresh token e repete a MESMA chamada uma vez,
+   sem sair da tela nem perder o que a pessoa já preencheu. */
+let renovandoSessao = null;
+function renovarSessao() {
+  if (!sessao?.refresh_token) return Promise.resolve(false);
+  if (renovandoSessao) return renovandoSessao;
+  renovandoSessao = (async () => {
+    try {
+      const resp = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { "apikey": chavePublica(), "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: sessao.refresh_token })
+      });
+      if (!resp.ok) return false;
+      const renovada = await resp.json();
+      if (!renovada?.access_token) return false;
+      sessao = renovada;
+      const destino = localStorage.getItem(LS_SESSAO) ? localStorage
+        : sessionStorage.getItem(LS_SESSAO) ? sessionStorage : null;
+      if (destino) destino.setItem(LS_SESSAO, JSON.stringify(sessao));
+      else guardarSessao();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      renovandoSessao = null;
+    }
+  })();
+  return renovandoSessao;
+}
+
+async function api(caminho, opcoes = {}, jaRenovou = false) {
   const headers = {
     "apikey": chavePublica(),
     "Content-Type": "application/json",
@@ -1111,6 +1159,9 @@ async function api(caminho, opcoes = {}) {
   let dados = null;
   try { dados = texto ? JSON.parse(texto) : null; } catch { dados = texto; }
   if (!resp.ok) {
+    if (resp.status === 401 && !jaRenovou &&
+        !caminho.startsWith("/auth/v1/token") && await renovarSessao())
+      return api(caminho, opcoes, true);
     const detalhe = dados?.msg || dados?.message || dados?.error_description || dados?.hint || texto;
     const erro = new Error(detalhe || ("Erro " + resp.status));
     erro.status = resp.status;
@@ -1119,7 +1170,7 @@ async function api(caminho, opcoes = {}) {
   return dados;
 }
 
-async function apiComTotal(caminho) {
+async function apiComTotal(caminho, jaRenovou = false) {
   const headers = { "apikey": chavePublica(), "Prefer": "count=exact" };
   if (sessao?.access_token) headers["Authorization"] = "Bearer " + sessao.access_token;
   const resp = await fetch(SUPABASE_URL + caminho, { headers });
@@ -1127,6 +1178,8 @@ async function apiComTotal(caminho) {
   let dados = null;
   try { dados = texto ? JSON.parse(texto) : null; } catch { dados = texto; }
   if (!resp.ok) {
+    if (resp.status === 401 && !jaRenovou && await renovarSessao())
+      return apiComTotal(caminho, true);
     const erro = new Error(dados?.message || dados?.hint || ("Erro " + resp.status));
     erro.status = resp.status;
     throw erro;
