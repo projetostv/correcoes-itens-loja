@@ -2738,7 +2738,7 @@ function renderizarPreviaFicha() {
            a partir daqui, um por um. Ajuste se a sequência parou em outro número.</p></div>
     </div>` : ""}
     ${p.novos.length ? `
-    <p class="hint">Dados que os itens novos recebem (confira o grupo da ficha):</p>
+    <p class="hint">Dados que os itens novos recebem. Se a ficha tiver grupos diferentes, ajuste o <strong>Grupo do item</strong> na tabela, item por item — o grupo daqui de cima vale só pra quem ficar sem grupo na tabela:</p>
     <div class="campos">
       <div class="campo"><label class="rotulo" for="ficha-categoria">Grupo / categoria</label>
         <input class="field edit-campo" id="ficha-categoria" value="${padrao("categoria")}"></div>
@@ -2754,15 +2754,19 @@ function renderizarPreviaFicha() {
     </div>` : ""}
     <div class="tabela-wrap" style="max-height:40vh;margin-top:14px">
       <table class="itens-grupo" style="min-width:860px">
-        <thead><tr><th>Código</th><th>Descrição</th><th>Aplicação</th><th>NCM</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Código</th><th>Descrição</th><th>Grupo do item</th><th>Aplicação</th><th>NCM</th><th>Situação</th></tr></thead>
         <tbody>
-          ${p.novos.slice(0, 100).map((i) => `<tr class="item-linha" style="cursor:default">
+          ${p.novos.slice(0, 100).map((i, idx) => `<tr class="item-linha" style="cursor:default">
             <td class="codigo">${esc(i.codigo || i.n_fabrica || "—")}</td><td class="desc">${esc(i.descricao_produto || "")}</td>
+            <td><input class="field grupo-item-ficha" data-idx="${idx}" list="listaGruposFicha"
+              placeholder="Grupo" value="${esc(i.categoria || "")}" style="min-width:110px;padding:8px 10px">
+              <div class="hint grupo-item-nome">${esc(i.descricao_categoria || "")}</div></td>
             <td style="white-space:normal">${esc(i.aplicacao || "—")}</td>
             <td>${esc(i.ncm || "—")}</td>
             <td><span class="status-pill status-andamento">Novo</span></td></tr>`).join("")}
-          ${p.jaExistem.slice(0, 100).map(({ reg }) => `<tr class="item-linha" style="cursor:default">
+          ${p.jaExistem.slice(0, 100).map(({ reg, existente }) => `<tr class="item-linha" style="cursor:default">
             <td class="codigo">${esc(reg.codigo || reg.n_fabrica || "—")}</td><td class="desc">${esc(reg.descricao_produto || "")}</td>
+            <td>${esc(existente?.categoria || "—")}<div class="hint">${esc(existente?.descricao_categoria || "")}</div></td>
             <td style="white-space:normal">${esc(reg.aplicacao || "—")}</td>
             <td>${esc(reg.ncm || "—")}</td>
             <td><span class="status-pill status-concluido">Já existe — só vincula</span></td></tr>`).join("")}
@@ -2784,6 +2788,22 @@ function renderizarPreviaFicha() {
     atribuirSequenciaInterna(previaFicha.novos, inicio);
     renderizarPreviaFicha();
   });
+  const dl = document.createElement("datalist");
+  dl.id = "listaGruposFicha";
+  dl.innerHTML = (empresaAtual === "NE" ? GRUPOS_NE : GRUPOS)
+    .map(([numero, nome]) => `<option value="${esc(numero)}">${esc(nome)}</option>`).join("");
+  $("areaFicha").appendChild(dl);
+  $("areaFicha").querySelectorAll(".grupo-item-ficha").forEach((inp) =>
+    inp.addEventListener("change", () => {
+      const item = previaFicha.novos[Number(inp.dataset.idx)];
+      const grupo = inp.value.trim();
+      item.categoria = grupo || undefined;
+      const achado = (empresaAtual === "NE" ? GRUPOS_NE : GRUPOS)
+        .find(([numero]) => numero === grupo);
+      item.descricao_categoria = achado ? achado[1] : undefined;
+      inp.closest("td").querySelector(".grupo-item-nome").textContent =
+        item.descricao_categoria || "";
+    }));
   $("btnBaixarOrganizada").addEventListener("click", baixarFichaOrganizada);
   $("btnAplicarFicha").addEventListener("click", aplicarFicha);
   $("btnCancelarFicha").addEventListener("click", () => {
