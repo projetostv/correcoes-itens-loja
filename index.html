@@ -599,6 +599,9 @@
     </div>
     <div class="header-actions hidden" id="headerActions">
       <span class="user-chip" id="userChip"></span>
+      <button class="btn-ghost" id="btnLinkCompradores" type="button"
+        title="Copiar link dos compradores" aria-label="Copiar link dos compradores"
+        style="padding:9px 11px"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
       <button class="btn-ghost" id="btnSair" type="button">Sair</button>
     </div>
   </div>
@@ -878,6 +881,7 @@
         <datalist id="listaFornecedoresCad"></datalist>
         <datalist id="listaSolicitantesCad"></datalist>
         <div class="imp-linha">
+          <button class="btn-secundario" id="btnRecarregarCadastros" type="button"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg> Recarregar</button>
           <button class="btn-buscar" id="btnNovoCadastro" type="button"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Novo cadastro</button>
           <button class="btn-secundario" id="btnLimparCad" type="button">Limpar filtros</button>
         </div>
@@ -3598,6 +3602,29 @@ $("selQtdGrupo").addEventListener("change", () => {
   $(id).addEventListener("change", renderizarCadastros);
 });
 $("btnNovoCadastro").addEventListener("click", novoCadastro);
+$("btnLinkCompradores").addEventListener("click", async () => {
+  const link = "https://tonyvarley.github.io/correcoes-itens-loja/acompanhamento.html";
+  try {
+    await navigator.clipboard.writeText(link);
+    alert("Link dos compradores copiado:\n" + link);
+  } catch (e) {
+    prompt("Link dos compradores:", link);
+  }
+});
+$("btnRecarregarCadastros").addEventListener("click", async () => {
+  const btn = $("btnRecarregarCadastros");
+  btn.disabled = true;
+  const texto = btn.innerHTML;
+  btn.textContent = "Carregando...";
+  try {
+    cadastroAberto = null; itensDoCadastro = [];
+    renderizarCadastroDetalhe();
+    await carregarCadastros();
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = texto;
+  }
+});
 $("btnOrganizarIA").addEventListener("click", organizarPlanilhaIA);
 
 // arrastar e soltar planilha/ficha nas areas de importacao
