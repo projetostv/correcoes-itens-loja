@@ -576,6 +576,10 @@
   .btn-mini{border:1px solid var(--line);background:#fff;border-radius:9px;
     padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap}
   .btn-mini.perigo{color:#b3261e;border-color:#f0b8b3}
+  .submenu{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px 22px}
+  .sub-aba{font-size:14px;padding:9px 12px}
+  .seta-submenu{margin-left:auto;transition:transform .2s}
+  .seta-submenu.aberta{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -601,6 +605,7 @@
       <select id="seletorEmpresa" title="Empresa" style="padding:10px 14px;border-radius:12px;
         border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;
         font-weight:900;font-size:15px">
+        <option value="GERAL" style="color:#14213d">GERAL — BO + NE</option>
         <option value="BO" style="color:#14213d">BO — Bezerra Oliveira</option>
         <option value="NE" style="color:#14213d">NE — Nosso Estoque</option>
       </select>
@@ -656,11 +661,13 @@
       <button class="aba-principal ativa" type="button" data-aba="inicio"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg> Página inicial</button>
       <button class="aba-principal" type="button" data-aba="busca"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg> Buscar item</button>
       <button class="aba-principal" type="button" data-aba="grupo"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Itens do grupo</button>
-      <button class="aba-principal" type="button" data-aba="importacao"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Importar correções</button>
-      <button class="aba-principal" type="button" data-aba="cadastros"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9.5 11h5M9.5 14.5h5"/></svg> Cadastros</button>
-      <button class="aba-principal" type="button" data-aba="ia"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> Organizar ficha com IA</button>
+      <button class="aba-principal" type="button" id="btnMenuCadastros" aria-expanded="false"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9.5 11h5M9.5 14.5h5"/></svg> Cadastros <span class="seta-submenu" id="setaCadastros">▸</span></button>
+      <div class="submenu hidden" id="submenuCadastros">
+        <button class="aba-principal sub-aba" type="button" data-aba="cadastros"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9.5 11h5M9.5 14.5h5"/></svg> Cadastros</button>
+        <button class="aba-principal sub-aba" type="button" data-aba="ia"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> Organizar ficha com IA</button>
+        <button class="aba-principal sub-aba" type="button" data-aba="importacao"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Importar correções</button>
+      </div>
       <button class="aba-principal" type="button" data-aba="analises"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg> Análises</button>
-      <button class="aba-principal" type="button" data-aba="historico"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg> Correções recentes</button>
       <p class="abas-rodape">155.968 itens na base.<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
     <div class="conteudo">
@@ -850,6 +857,11 @@
         <div id="impMsg"></div>
         <div id="areaImportacao"></div>
       </div>
+      <div class="card historico" style="margin-top:16px">
+        <p class="busca-titulo">Correções recentes</p>
+        <p class="busca-sub">Tudo que foi corrigido na base, do mais novo pro mais antigo.</p>
+        <div id="areaHistorico"><p class="hint">Carregando...</p></div>
+      </div>
     </div>
 
 
@@ -936,13 +948,6 @@
       <div id="areaAnalises" style="margin-top:16px"></div>
     </div>
 
-    <div id="abaHistorico" class="hidden">
-      <div class="card historico">
-        <p class="busca-titulo">Correções recentes</p>
-        <p class="busca-sub">Tudo que foi corrigido na base, do mais novo pro mais antigo.</p>
-        <div id="areaHistorico"><p class="hint">Carregando...</p></div>
-      </div>
-    </div>
 
     <datalist id="listaCompradores"></datalist>
     </div>
@@ -1164,7 +1169,8 @@ function montarFiltro(tipos, termoNorm, parcial) {
 }
 
 async function consultarItens(condicoes) {
-  condicoes = ["empresa.eq." + empresaAtual, ...condicoes];
+  if (empresaAtual !== "GERAL")
+    condicoes = ["empresa.eq." + empresaAtual, ...condicoes];
   const caminho = "/rest/v1/itens_correcoes?select=*&and=(" + condicoes.join(",") +
                   ")&order=codigo.asc&limit=60";
   return api(caminho);
@@ -1518,7 +1524,7 @@ function textoSimples(valor) {
 
 function sugestoesGrupo(termoBruto) {
   const termo = textoSimples(termoBruto).trim();
-  const listaGrupos = empresaAtual === "NE" ? GRUPOS_NE : GRUPOS;
+  const listaGrupos = empresaAtual === "NE" ? GRUPOS_NE : empresaAtual === "GERAL" ? [...GRUPOS, ...GRUPOS_NE] : GRUPOS;
   if (!termo) return listaGrupos.slice(0, 12);
   const termoNumero = termo.replace(/^0+/, "");
   return listaGrupos.filter(([numero, nome]) => {
@@ -1686,7 +1692,9 @@ async function listarGrupo(pagina = 0) {
   $("areaDetalhe").innerHTML = "";
   itemSelecionado = null;
 
-  const condicoes = ["empresa.eq." + empresaAtual, condicaoGrupo(termo)];
+  const condicoes = empresaAtual === "GERAL"
+    ? [condicaoGrupo(termo)]
+    : ["empresa.eq." + empresaAtual, condicaoGrupo(termo)];
   const filtro = limparTermoFiltro($("inpFiltroGrupo").value);
   if (filtro) {
     const f = encodeURIComponent("*" + filtro + "*");
@@ -2097,8 +2105,9 @@ function aplicarEmpresa() {
     logo.src = empresaAtual === "NE" ? LOGO_NE : logo.dataset.logoBo;
   }
   document.title = "Cadastros e Correções — " + empresaAtual;
-  cadastros = cadastrosTodos.filter((c) =>
-    !c.empresa || c.empresa === empresaAtual || c.empresa === "NE/BO");
+  cadastros = empresaAtual === "GERAL" ? cadastrosTodos
+    : cadastrosTodos.filter((c) =>
+      !c.empresa || c.empresa === empresaAtual || c.empresa === "NE/BO");
 }
 let contagemItensCadastro = {}, anexosCadastro = {};
 let cadastroAberto = null;
@@ -2266,7 +2275,7 @@ async function abrirCadastro(id) {
 
 function novoCadastro() {
   cadastroAberto = {
-    id: null, empresa: empresaAtual, data_solicitada: new Date().toISOString().slice(0, 10),
+    id: null, empresa: empresaAtual === "NE" ? "NE" : "BO", data_solicitada: new Date().toISOString().slice(0, 10),
     data_conclusao: "", fornecedor: "", solicitante: "", acao: "CADASTRO",
     quantidade: "", responsavel: "Tony", status: "Pendente", observacao: ""
   };
@@ -3526,6 +3535,11 @@ async function carregarHistorico() {
 $("btnEntrar").addEventListener("click", entrar);
 $("inpSenha").addEventListener("keydown", (e) => { if (e.key === "Enter") entrar(); });
 $("btnSair").addEventListener("click", sair);
+$("btnMenuCadastros").addEventListener("click", () => {
+  const aberto = !$("submenuCadastros").classList.toggle("hidden");
+  $("setaCadastros").classList.toggle("aberta", aberto);
+  $("btnMenuCadastros").setAttribute("aria-expanded", String(aberto));
+});
 $("seletorEmpresa").addEventListener("change", async (e) => {
   empresaAtual = e.target.value;
   localStorage.setItem("empresaAtual", empresaAtual);
@@ -3566,6 +3580,11 @@ $("tabs").addEventListener("click", (e) => {
 });
 
 function irParaAba(aba) {
+  if (["cadastros", "ia", "importacao"].includes(aba)) {
+    $("submenuCadastros").classList.remove("hidden");
+    $("setaCadastros").classList.add("aberta");
+    $("btnMenuCadastros").setAttribute("aria-expanded", "true");
+  }
   document.querySelectorAll(".aba-principal").forEach((b) =>
     b.classList.toggle("ativa", b.dataset.aba === aba));
   $("abaInicio").classList.toggle("hidden", aba !== "inicio");
@@ -3575,10 +3594,9 @@ function irParaAba(aba) {
   $("abaCadastros").classList.toggle("hidden", aba !== "cadastros");
   $("abaIA").classList.toggle("hidden", aba !== "ia");
   $("abaAnalises").classList.toggle("hidden", aba !== "analises");
-  $("abaHistorico").classList.toggle("hidden", aba !== "historico");
   if (aba === "analises") carregarAnalises();
   if (aba === "inicio") carregarInicio();
-  if (aba === "historico") carregarHistorico();
+  if (aba === "importacao") carregarHistorico();
   if (aba === "cadastros" && !cadastros.length) carregarCadastros();
   $("areaDetalhe").innerHTML = "";
   itemSelecionado = null;
@@ -3601,7 +3619,7 @@ document.querySelectorAll("[data-ir]").forEach((btn) => {
 });
 function renderizarTodosGrupos() {
   const termo = nomeUnificado($("inpFiltrarGrupos").value);
-  const lista = (empresaAtual === "NE" ? GRUPOS_NE : GRUPOS).filter(([numero, nome]) =>
+  const lista = (empresaAtual === "NE" ? GRUPOS_NE : empresaAtual === "GERAL" ? [...GRUPOS, ...GRUPOS_NE] : GRUPOS).filter(([numero, nome]) =>
     !termo || numero.includes(termo) || nomeUnificado(nome).includes(termo));
   $("gradeGrupos").innerHTML = lista.length ? lista.map(([numero, nome, qtd]) => `
     <button type="button" class="grupo-btn" data-grupo-todos="${esc(numero)}"
