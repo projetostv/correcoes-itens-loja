@@ -4456,7 +4456,8 @@ async function salvarNota() {
   });
   corpo.vinculos = vinculosNota;
   const duplicada = !notaAberta.id && corpo.numero && notas.find((n) =>
-    n.numero === corpo.numero && (n.loja || "") === (corpo.loja || ""));
+    n.numero === corpo.numero && (n.loja || "") === (corpo.loja || "") &&
+    nomeUnificado(n.fornecedor) === nomeUnificado(corpo.fornecedor));
   if (duplicada) {
     const juntar = confirm(
       "Já existe a nota " + corpo.numero + " da loja " + (corpo.loja || "") +
