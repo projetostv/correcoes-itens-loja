@@ -4178,20 +4178,21 @@ function adicionarCampoItemNota(codigo) {
       try {
         const q = encodeURIComponent("*" + termo.replace(/[,()*]/g, "") + "*");
         const achados = await api(
-          "/rest/v1/itens_correcoes?select=codigo,descricao_produto,categoria" +
+          "/rest/v1/itens_correcoes?select=linha_planilha,codigo,descricao_produto,categoria,codigo_nfe" +
           "&empresa=eq." + $("notaEmpresa").value +
           "&or=(codigo.ilike." + q + ",descricao_produto.ilike." + q + ")" +
           "&order=codigo.asc&limit=8");
         if (!achados.length) { caixaSug.classList.add("hidden"); return; }
         caixaSug.innerHTML = achados.map((a) =>
-          `<button type="button" class="sugestao" data-codigo="${esc(a.codigo)}"
+          `<button type="button" class="sugestao" data-linha="${a.linha_planilha}"
+             data-nfe-atual="${esc(a.codigo_nfe || "")}" data-codigo="${esc(a.codigo)}"
              data-descricao="${esc(a.descricao_produto || "")}"
              data-grupo="${esc(a.categoria || "")}">
              <strong>${esc(a.codigo)}</strong>
              <span>${esc(a.descricao_produto || "")}</span></button>`).join("");
         caixaSug.classList.remove("hidden");
         caixaSug.querySelectorAll(".sugestao").forEach((b) =>
-          b.addEventListener("mousedown", (ev) => {
+          b.addEventListener("mousedown", async (ev) => {
             ev.preventDefault();
             const codNota = linha.querySelector(".nota-item-codigo").value.trim();
             if (codNota)
@@ -4200,6 +4201,36 @@ function adicionarCampoItemNota(codigo) {
                 grupo: b.dataset.grupo };
             campoVinc.value = b.dataset.codigo + " — " + b.dataset.descricao;
             caixaSug.classList.add("hidden");
+            // codigo do fornecedor mudou: ja corrige o NFe do item
+            if (codNota && b.dataset.linha &&
+                normalizar(b.dataset.nfeAtual || "") !== normalizar(codNota) &&
+                confirm("Corrigir o Código NFe do item " + b.dataset.codigo +
+                  " de \"" + (b.dataset.nfeAtual || "vazio") + "\" para \"" +
+                  codNota + "\"?\n\nAssim, na próxima nota esse item importa direto.")) {
+              try {
+                await api("/rest/v1/itens_correcoes?linha_planilha=eq." + b.dataset.linha, {
+                  method: "PATCH", headers: { "Prefer": "return=minimal" },
+                  body: JSON.stringify({ codigo_nfe: codNota }) });
+                await api("/rest/v1/correcoes_itens", {
+                  method: "POST", headers: { "Prefer": "return=minimal" },
+                  body: JSON.stringify({
+                    linha_planilha: Number(b.dataset.linha),
+                    campo: "codigo_nfe",
+                    valor_antes: b.dataset.nfeAtual || null,
+                    valor_depois: codNota,
+                    referencia_nota: $("notaNumero").value.trim() || null,
+                    observacao: "Corrigido pela nota fiscal" }) }).catch(() => {});
+                vinculosNota[codNota].correcao = "Código NFe corrigido";
+                const sel = linha.querySelector(".nota-item-correcao");
+                if (sel) sel.value = "Código NFe corrigido";
+                mostrarMsg($("notaMsg"),
+                  "Item " + b.dataset.codigo + " relacionado e NFe corrigido para " +
+                  codNota + ". Clique em Salvar nota pra guardar.", "ok");
+              } catch (e) {
+                mostrarMsg($("notaMsg"), "Relacionei, mas não consegui corrigir o NFe: " +
+                  e.message, "erro");
+              }
+            }
           }));
       } catch { caixaSug.classList.add("hidden"); }
     }, 300);
