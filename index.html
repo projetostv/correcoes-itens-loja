@@ -2433,6 +2433,11 @@ function cadastrosFiltrados() {
       if (!tudo.includes(busca)) return false;
     }
     return true;
+  }).sort((a, b) => {
+    const ordem = (c) => nomeUnificado(c.status) === "PENDENTE" ? 0
+      : nomeUnificado(c.status) === "EM ANDAMENTO" ? 1 : 2;
+    return ordem(a) - ordem(b) ||
+      String(b.data_solicitada || "").localeCompare(String(a.data_solicitada || ""));
   });
 }
 
@@ -3984,7 +3989,10 @@ function notasFiltradas() {
     (empresaAtual === "GERAL" || !n.empresa || n.empresa === empresaAtual) &&
     (!mes || (n.data_emissao || n.criado_em || "").startsWith(mes)) &&
     (!st || n.status === st) &&
-    (!busca || ((n.numero || "") + " " + (n.fornecedor || "")).toUpperCase().includes(busca)));
+    (!busca || ((n.numero || "") + " " + (n.fornecedor || "")).toUpperCase().includes(busca)))
+    .sort((a, b) => (a.status === "Resolvida") - (b.status === "Resolvida") ||
+      String(b.data_emissao || b.criado_em || "")
+        .localeCompare(String(a.data_emissao || a.criado_em || "")));
 }
 function codigosDaNota(n) {
   return (n.codigos || "").split(/[\s,;]+/).filter(Boolean);
