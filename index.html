@@ -4268,7 +4268,7 @@ async function importarPdfNota(arquivo) {
     if (nota) $("notaNumero").value = nota[1];
     const forn = texto.match(/NOTA FISCAL[^\n]*?-\s*(?:[A-Z]?\d+\s*-\s*)?([A-Z][A-Z0-9 .&-]{3,}?)(?:\s+CODIGO|\s+QTDE|$)/);
     if (forn) $("notaFornecedor").value = forn[1].trim();
-    let codigos = [...new Set([...texto.matchAll(/\b(\d[\d.]*\d|\d{3,})\s+\d+,\d{3}\s+\d+,\d{6}\s+\d{4}\b/g)]
+    let codigos = [...new Set([...texto.matchAll(/\b([A-Z0-9][A-Z0-9.\-/]*[A-Z0-9]|[A-Z0-9]{3,})\s+\d+,\d{3}\s+\d+,\d{6}\s+\d{4}\b/g)]
       .map((m) => m[1]).filter((c) => c !== $("notaNumero").value))];
     if (!codigos.length) codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
       .filter((c) => c !== $("notaNumero").value))];
