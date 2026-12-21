@@ -3891,14 +3891,13 @@ async function carregarAnalisesNotas() {
       <div class="dash-kpi claro"><strong>${doMes.length - pend.length}</strong><span>notas resolvidas</span></div>
     </div>
     <div class="dash-cols" style="margin-top:14px">
-      ${barrasAnalise("Motivos", "Notas por motivo no mês",
-        agruparAnalise(doMes, (n) => n.motivo || "Sem motivo", () => 1), "notas")}
-      ${barrasAnalise("Fornecedores", "Notas por fornecedor no mês",
-        agruparAnalise(doMes, (n) => nomeUnificado(n.fornecedor), () => 1), "notas")}
     </div>
     <div class="dash-cols" style="margin-top:14px">
       ${barrasAnalise("Responsáveis", "Notas feitas por cada responsável no mês",
         agruparAnalise(doMes, (n) => n.responsavel || "Sem responsável", () => 1), "notas")}
+      ${barrasAnalise("Itens por responsável", "Itens não importados por responsável no mês",
+        agruparAnalise(doMes, (n) => n.responsavel || "Sem responsável",
+          (n) => qtdCodigosNota(n)), "itens")}
       ${barrasAnalise("Correções feitas", "Itens por tipo de correção no mês",
         agruparAnalise(correcoes, (c) => c.correcao, () => 1), "itens")}
       ${barrasAnalise("Últimos meses", "Notas por mês",
