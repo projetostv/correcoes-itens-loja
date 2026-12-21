@@ -4160,29 +4160,9 @@ function adicionarCampoItemNota(codigo) {
   });
   campoVinc.addEventListener("blur", () =>
     setTimeout(() => caixaSug.classList.add("hidden"), 200));
-  campoVinc.addEventListener("change", async (e) => {
+  campoVinc.addEventListener("change", (e) => {
     const codNota = linha.querySelector(".nota-item-codigo").value.trim();
-    const digitado = e.target.value.trim().split("—")[0].trim();
-    if (!digitado) {
-      if (codNota) delete vinculosNota[codNota];
-      e.target.value = "";
-      return;
-    }
-    if (!codNota) return;
-    try {
-      const achados = await api("/rest/v1/itens_correcoes?select=codigo,descricao_produto,categoria" +
-        "&empresa=eq." + $("notaEmpresa").value +
-        "&codigo_norm.eq." + normalizar(digitado) + "&limit=1");
-      if (!achados.length) {
-        alert("Não achei o item " + digitado + " no banco " + $("notaEmpresa").value + ".");
-        return;
-      }
-      const a = achados[0];
-      vinculosNota[codNota] = { ...(vinculosNota[codNota] || {}),
-        codigo_item: a.codigo, descricao: a.descricao_produto || "",
-        grupo: a.categoria || "" };
-      e.target.value = a.codigo + " — " + (a.descricao_produto || "");
-    } catch (err) { alert("Erro ao relacionar: " + err.message); }
+    if (!e.target.value.trim() && codNota) delete vinculosNota[codNota];
   });
   linha.querySelector("button").addEventListener("click", () => {
     linha.remove();
