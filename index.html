@@ -3842,6 +3842,8 @@ async function carregarAnalisesNotas() {
         agruparAnalise(doMes, (n) => nomeUnificado(n.fornecedor), () => 1), "notas")}
     </div>
     <div class="dash-cols" style="margin-top:14px">
+      ${barrasAnalise("Responsáveis", "Notas feitas por cada responsável no mês",
+        agruparAnalise(doMes, (n) => n.responsavel || "Sem responsável", () => 1), "notas")}
       ${barrasAnalise("Correções feitas", "Itens por tipo de correção no mês",
         agruparAnalise(correcoes, (c) => c.correcao, () => 1), "itens")}
       ${barrasAnalise("Últimos meses", "Notas por mês",
@@ -4016,7 +4018,8 @@ function abrirNota(id) {
       <div><label>Status</label><select id="notaStatus">
         <option ${n.status !== "Resolvida" ? "selected" : ""}>Pendente</option>
         <option ${n.status === "Resolvida" ? "selected" : ""}>Resolvida</option></select></div>
-      <div><label>Responsável</label><input class="field" id="notaResponsavel" value="${esc(n.responsavel || "")}"></div>
+      <div><label>Responsável</label><input class="field" id="notaResponsavel" list="listaResponsaveisNota" value="${esc(n.responsavel || "")}">
+        <datalist id="listaResponsaveisNota"><option value="Tony"></option><option value="Davis"></option></datalist></div>
       <div><label>Grupo dos itens (pra procurar)</label>
         <input class="field" id="notaGrupo" list="listaGruposNota" placeholder="Ex.: 285 ou parte do nome"
           value="${esc(n.grupo || "")}"></div>
