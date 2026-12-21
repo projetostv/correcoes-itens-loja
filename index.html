@@ -1065,8 +1065,8 @@
         <p class="busca-titulo">Fornecedores e grupos</p>
         <p class="busca-sub">Relacione cada fornecedor ao grupo dele — o mesmo fornecedor pode ter vários grupos, é só salvar uma relação pra cada grupo. Na nota, ao preencher o fornecedor, o grupo entra sozinho e a procura já relaciona os itens.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:end">
-          <div style="flex:1;min-width:240px"><label>Fornecedor</label>
-            <input class="field" id="fornNome" placeholder="Ex.: 1178-TAURUS HELMETS"></div>
+          <div style="flex:.5;min-width:140px"><label>Código do fornecedor</label>
+            <input class="field" id="fornCodigo" placeholder="Ex.: 1178"></div>
           <div style="flex:.6;min-width:180px"><label>Grupo</label>
             <input class="field" id="fornGrupo" list="listaGruposForn" placeholder="Ex.: 285"></div>
           <button class="btn-buscar" id="btnSalvarForn" type="button">Salvar relação</button>
@@ -4553,9 +4553,10 @@ async function carregarFornecedores() {
   }
   $("areaFornecedores").innerHTML = fornecedorGrupos.length
     ? `<div class="tabela-wrap"><table class="itens-grupo"><thead><tr>
-       <th>Fornecedor</th><th>Grupo</th><th></th></tr></thead><tbody>` +
+       <th>Código do fornecedor</th><th>Grupo</th><th></th></tr></thead><tbody>` +
       fornecedorGrupos.map((f) => `<tr>
-        <td>${esc(f.fornecedor)}</td><td><strong>${esc(f.grupo)}</strong></td>
+        <td><strong>${esc(f.codigo || "")}</strong></td>
+        <td><strong>${esc(f.grupo)}</strong></td>
         <td><button class="btn-secundario excluir-forn" type="button"
           data-id="${f.id}">Excluir</button></td></tr>`).join("") +
       "</tbody></table></div>"
@@ -4569,16 +4570,17 @@ async function carregarFornecedores() {
     }));
 }
 $("btnSalvarForn")?.addEventListener("click", async () => {
-  const fornecedor = $("fornNome").value.trim();
+  const codigo = $("fornCodigo").value.trim();
+  const fornecedor = "";
   const grupo = $("fornGrupo").value.trim();
-  if (!fornecedor || !grupo)
-    return mostrarMsg($("fornMsg"), "Preencha fornecedor e grupo.", "aviso");
+  if (!codigo || !grupo)
+    return mostrarMsg($("fornMsg"), "Preencha o código do fornecedor e o grupo.", "aviso");
   try {
     await api("/rest/v1/fornecedor_grupos", {
       method: "POST", headers: { "Prefer": "return=minimal" },
-      body: JSON.stringify({ fornecedor, grupo }) });
-    $("fornNome").value = ""; $("fornGrupo").value = "";
-    mostrarMsg($("fornMsg"), "Relação salva: " + fornecedor + " → grupo " + grupo, "ok");
+      body: JSON.stringify({ codigo, fornecedor, grupo }) });
+    $("fornCodigo").value = ""; $("fornGrupo").value = "";
+    mostrarMsg($("fornMsg"), "Relação salva: " + codigo + " → grupo " + grupo, "ok");
     carregarFornecedores();
   } catch (e) { mostrarMsg($("fornMsg"), "Erro ao salvar: " + e.message, "erro"); }
 });
@@ -4589,10 +4591,12 @@ async function grupoDoFornecedor(fornecedor) {
     catch { return ""; }
   }
   const alvo = nomeUnificado(fornecedor);
+  const codigoNota = (fornecedor.match(/^\s*([A-Za-z0-9]+)\s*[-–]/) || [])[1] || "";
   const achados = fornecedorGrupos.filter((f) =>
+    (codigoNota && String(f.codigo || "").trim().toUpperCase() ===
+      codigoNota.toUpperCase()) ||
     nomeUnificado(f.fornecedor) === alvo ||
-    alvo.includes(nomeUnificado(f.fornecedor)) ||
-    nomeUnificado(f.fornecedor).includes(alvo));
+    (f.fornecedor && alvo.includes(nomeUnificado(f.fornecedor))));
   return [...new Set(achados.map((f) => f.grupo))].join(", ");
 }
 
