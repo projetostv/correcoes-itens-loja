@@ -4024,7 +4024,8 @@ function abrirNota(id) {
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
       <div><label>Número da nota</label><input class="field" id="notaNumero" value="${esc(n.numero || "")}"></div>
-      <div><label>Fornecedor (manual)</label><input class="field" id="notaFornecedor" value="${esc(n.fornecedor || "")}"></div>
+      <div><label>Código do fornecedor</label><input class="field" id="notaFornCodigo" value="${esc((String(n.fornecedor || "").match(/^\s*([A-Za-z0-9]+)\s*[-–]/) || [])[1] || "")}"></div>
+      <div><label>Nome do fornecedor</label><input class="field" id="notaFornecedor" value="${esc(String(n.fornecedor || "").replace(/^\s*[A-Za-z0-9]+\s*[-–]\s*/, ""))}"></div>
       <div><label>Loja</label><input class="field" id="notaLoja" value="${esc(n.loja || "")}"></div>
       <div><label>Empresa</label><select id="notaEmpresa">
         <option ${n.empresa === "BO" ? "selected" : ""}>BO</option>
@@ -4126,13 +4127,17 @@ function abrirNota(id) {
       if (g && !$("notaGrupo").value.trim()) $("notaGrupo").value = g;
     });
   }
-  $("notaFornecedor")?.addEventListener("change", async () => {
-    const g = await grupoDoFornecedor($("notaFornecedor").value.trim());
+  const preencherGrupoForn = async () => {
+    const g = await grupoDoFornecedor(
+      [$("notaFornCodigo")?.value.trim(), $("notaFornecedor").value.trim()]
+        .filter(Boolean).join("-"));
     if (g) {
       $("notaGrupo").value = g;
       if (codigosNotaAtual().length) resolverNota();
     }
-  });
+  };
+  $("notaFornecedor")?.addEventListener("change", preencherGrupoForn);
+  $("notaFornCodigo")?.addEventListener("change", preencherGrupoForn);
   $("notaDetalhe").scrollIntoView({ behavior: "smooth" });
 }
 function adicionarCampoItemNota(codigo) {
@@ -4225,7 +4230,10 @@ async function lerFotoNota(arquivo) {
       body: JSON.stringify({ arquivo_base64: base64, arquivo_mime: arquivo.type || "image/jpeg" }) });
     const n = resp.nota || {};
     if (n.numero) $("notaNumero").value = n.numero;
-    if (n.fornecedor) $("notaFornecedor").value = String(n.fornecedor).toUpperCase();
+    { const f = String(n.fornecedor).trim();
+      const m = f.match(/^([A-Za-z0-9]+)\s*[-–]\s*(.*)$/);
+      if ($("notaFornCodigo")) $("notaFornCodigo").value = m ? m[1] : "";
+      $("notaFornecedor").value = (m ? m[2] : f).toUpperCase(); }
     if (n.loja) $("notaLoja").value = n.loja;
     if (n.empresa === "NE" || n.empresa === "BO") $("notaEmpresa").value = n.empresa;
     if (n.data_emissao) $("notaEmissao").value = n.data_emissao;
@@ -4272,7 +4280,10 @@ async function lerFotoNotaOCR(arquivo) {
     const nota = texto.match(/NOTA FISCAL\s*:?\s*\d*\s*\/?\s*(\d{6,})/);
     if (nota) $("notaNumero").value = nota[1];
     const forn = texto.match(/NOTA FISCAL[^\n]*-\s*\d*-?\s*([A-Z][A-Z .&]{3,})/);
-    if (forn) $("notaFornecedor").value = forn[1].trim();
+    { const f = String(forn[1]).trim();
+      const m = f.match(/^([A-Za-z0-9]+)\s*[-–]\s*(.*)$/);
+      if ($("notaFornCodigo")) $("notaFornCodigo").value = m ? m[1] : "";
+      $("notaFornecedor").value = (m ? m[2] : f).toUpperCase(); }
     const codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
       .filter((c) => c !== $("notaNumero").value))];
     if (codigos.length) {
@@ -4322,7 +4333,10 @@ async function importarPdfNota(arquivo) {
     const nota = texto.match(/NOTA FISCAL\s*:?\s*\d*\s*\/?\s*(\d{6,})/);
     if (nota) $("notaNumero").value = nota[1];
     const forn = texto.match(/NOTA FISCAL[^\n]*?-\s*(?:[A-Z]?\d+\s*-\s*)?([A-Z][A-Z0-9 .&-]{3,}?)(?:\s+CODIGO|\s+QTDE|$)/);
-    if (forn) $("notaFornecedor").value = forn[1].trim();
+    { const f = String(forn[1]).trim();
+      const m = f.match(/^([A-Za-z0-9]+)\s*[-–]\s*(.*)$/);
+      if ($("notaFornCodigo")) $("notaFornCodigo").value = m ? m[1] : "";
+      $("notaFornecedor").value = (m ? m[2] : f).toUpperCase(); }
     let codigos = [...new Set([...texto.matchAll(/\b([A-Z0-9][A-Z0-9.\-/]*[A-Z0-9]|[A-Z0-9]{3,})\s+\d+,\d{3}\s+\d+,\d{6}\s+\d{4}\b/g)]
       .map((m) => m[1]).filter((c) => c !== $("notaNumero").value))];
     if (!codigos.length) codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
@@ -4339,10 +4353,33 @@ async function importarPdfNota(arquivo) {
     mostrarMsg($("notaMsg"), "Não consegui ler esse PDF: " + e.message, "erro");
   }
 }
+async function salvarRelacaoFornecedorGrupo() {
+  const codigo = $("notaFornCodigo")?.value.trim();
+  const nome = $("notaFornecedor")?.value.trim();
+  const grupos = ($("notaGrupo")?.value || "").split(/[,;]+/)
+    .map((g) => g.trim()).filter(Boolean);
+  if (!codigo || !grupos.length) return;
+  try {
+    if (!fornecedorGrupos.length)
+      fornecedorGrupos = await api("/rest/v1/fornecedor_grupos?select=*");
+    for (const grupo of grupos) {
+      const existe = fornecedorGrupos.some((f) =>
+        String(f.codigo || "").trim().toUpperCase() === codigo.toUpperCase() &&
+        String(f.grupo).trim() === grupo);
+      if (!existe) {
+        await api("/rest/v1/fornecedor_grupos", {
+          method: "POST", headers: { "Prefer": "return=minimal" },
+          body: JSON.stringify({ codigo, fornecedor: nome || null, grupo }) });
+        fornecedorGrupos.push({ codigo, fornecedor: nome, grupo });
+      }
+    }
+  } catch { /* tabela ainda nao criada: nao trava o salvamento da nota */ }
+}
 async function salvarNota() {
   const corpo = {
     numero: $("notaNumero").value.trim() || null,
-    fornecedor: $("notaFornecedor").value.trim().toUpperCase() || null,
+    fornecedor: ([$("notaFornCodigo")?.value.trim(),
+      $("notaFornecedor").value.trim()].filter(Boolean).join("-").toUpperCase()) || null,
     loja: $("notaLoja").value.trim() || null,
     empresa: $("notaEmpresa").value,
     data_emissao: $("notaEmissao").value || null,
@@ -4387,6 +4424,7 @@ async function salvarNota() {
     }
   }
   try {
+    await salvarRelacaoFornecedorGrupo();
     if (notaAberta.id)
       await api("/rest/v1/notas_fiscais?id=eq." + notaAberta.id,
         { method: "PATCH", headers: { "Prefer": "return=minimal" }, body: JSON.stringify(corpo) });
@@ -4552,6 +4590,23 @@ async function carregarFornecedores() {
     $("areaFornecedores").innerHTML =
       `<div class="msg aviso" style="display:block">A tabela de fornecedores ainda não existe. Rode o SQL que te mandei no Supabase e recarregue.</div>`;
     return;
+  }
+  // completa o codigo das relacoes antigas usando as notas ja salvas
+  if (fornecedorGrupos.some((f) => !f.codigo) && !notas.length) {
+    try { await carregarNotas(); } catch { /* segue sem */ }
+  }
+  for (const f of fornecedorGrupos) {
+    if (f.codigo || !f.fornecedor) continue;
+    const nota = notas.find((n) => n.fornecedor &&
+      nomeUnificado(n.fornecedor).includes(nomeUnificado(f.fornecedor)));
+    const codigo = nota &&
+      (String(nota.fornecedor).match(/^\s*([A-Za-z0-9]+)\s*[-–]/) || [])[1];
+    if (codigo) {
+      f.codigo = codigo;
+      api("/rest/v1/fornecedor_grupos?id=eq." + f.id, {
+        method: "PATCH", headers: { "Prefer": "return=minimal" },
+        body: JSON.stringify({ codigo }) }).catch(() => {});
+    }
   }
   $("areaFornecedores").innerHTML = fornecedorGrupos.length
     ? `<div class="tabela-wrap"><table class="itens-grupo"><thead><tr>
