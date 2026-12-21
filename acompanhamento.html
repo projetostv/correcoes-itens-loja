@@ -120,8 +120,7 @@
     <div class="card"><div class="grade" id="kpisNotas"></div></div>
     <div class="cols">
       <div class="card"><h2>Notas por responsável</h2><div id="grafNotaResp"></div></div>
-      <div class="card"><h2>Notas por motivo</h2><div id="grafNotaMotivo"></div></div>
-      <div class="card"><h2>Notas por fornecedor</h2><div id="grafNotaForn"></div></div>
+      <div class="card"><h2>Itens por responsável</h2><div id="grafNotaItensResp"></div></div>
       <div class="card"><h2>Últimos meses</h2><div id="grafNotaMeses"></div></div>
     </div>
   </section>
@@ -366,8 +365,13 @@ function renderizarAnalisesNotas() {
     <div class="kpi claro"><strong>${daEmp.length - pend.length}</strong><span>notas resolvidas</span></div>
     <div class="kpi claro"><strong>${corrigidos.toLocaleString("pt-BR")}</strong><span>itens corrigidos</span></div>`;
   $("grafNotaResp").innerHTML = barras(agruparNotas(daEmp, (n) => n.responsavel || "Sem responsável"));
-  $("grafNotaMotivo").innerHTML = barras(agruparNotas(daEmp, (n) => n.motivo || "Sem motivo"));
-  $("grafNotaForn").innerHTML = barras(agruparNotas(daEmp, (n) => unificado(n.fornecedor)));
+  const itensResp = {};
+  for (const n of daEmp) {
+    const nome = n.responsavel || "Sem responsável";
+    itensResp[nome] = (itensResp[nome] || 0) + qtdItensNota(n);
+  }
+  $("grafNotaItensResp").innerHTML = barras(
+    Object.entries(itensResp).sort((a, b) => b[1] - a[1]));
   const mesesNotas = [...new Set(daEmp.map((n) =>
     String(n.data_emissao || "").slice(0, 7)).filter(Boolean))].sort();
   $("grafNotaMeses").innerHTML = barras(mesesNotas.slice(-6).map((ym) =>
