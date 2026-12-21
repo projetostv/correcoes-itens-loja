@@ -232,8 +232,33 @@ function renderizar() {
         font-weight:500;font-size:12px;text-decoration:underline">Anexar ficha
         <input type="file" class="anexar-ficha" data-id="${c.id}"
           accept=".xlsx,.xls,.csv,.pdf,image/*" hidden></label></td>
-    <td>${esc(c.observacao || "")}</td></tr>`).join("") ||
+    <td>${esc(c.observacao || "")}
+      <span style="display:flex;gap:6px;margin-top:6px">
+        <input class="obs-comprador" data-id="${c.id}"
+          placeholder="Observação: ex. cadastrar nas lojas 6, 8, 10"
+          style="flex:1;padding:7px 10px;font-size:13px">
+        <button class="enviar-obs" data-id="${c.id}" type="button"
+          style="padding:7px 12px;border-radius:10px;border:1px solid #cfdcf5;
+          background:#fff;cursor:pointer;font-weight:500">Enviar</button>
+      </span></td></tr>`).join("") ||
     '<tr><td colspan="10">Nenhum cadastro com esses filtros.</td></tr>';
+  document.querySelectorAll(".enviar-obs").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const campo = document.querySelector(
+        '.obs-comprador[data-id="' + b.dataset.id + '"]');
+      const texto = campo.value.trim();
+      if (!texto) return alert("Escreva a observação primeiro.");
+      try {
+        const r = await fetch(URL_BANCO + "/rest/v1/cadastro_observacoes", {
+          method: "POST",
+          headers: { apikey: CHAVE, "Content-Type": "application/json",
+            Prefer: "return=minimal" },
+          body: JSON.stringify({ cadastro_id: Number(b.dataset.id), texto }) });
+        if (!r.ok) throw new Error("Erro " + r.status);
+        campo.value = "";
+        alert("Observação enviada pra equipe!");
+      } catch (e) { alert("Não consegui enviar: " + e.message); }
+    }));
   document.querySelectorAll(".anexar-ficha").forEach((inp) =>
     inp.addEventListener("change", async () => {
       const arq = inp.files[0];
