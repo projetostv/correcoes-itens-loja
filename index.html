@@ -4230,7 +4230,7 @@ async function lerFotoNota(arquivo) {
       body: JSON.stringify({ arquivo_base64: base64, arquivo_mime: arquivo.type || "image/jpeg" }) });
     const n = resp.nota || {};
     if (n.numero) $("notaNumero").value = n.numero;
-    { const f = String(n.fornecedor).trim();
+    { const f = String(n.fornecedor || "").trim();
       const m = f.match(/^([A-Za-z0-9]+)\s*[-–]\s*(.*)$/);
       if ($("notaFornCodigo")) $("notaFornCodigo").value = m ? m[1] : "";
       $("notaFornecedor").value = (m ? m[2] : f).toUpperCase(); }
@@ -4245,6 +4245,7 @@ async function lerFotoNota(arquivo) {
     // deixa a foto ja anexada pra salvar junto
     const dt = new DataTransfer(); dt.items.add(arquivo);
     $("notaArquivo").files = dt.files;
+    $("notaFornCodigo")?.dispatchEvent(new Event("change"));
     mostrarMsg($("notaMsg"),
       "Campos preenchidos pela foto. Confira tudo antes de salvar — a IA pode errar um dígito.", "ok");
   } catch (e) {
@@ -4279,11 +4280,13 @@ async function lerFotoNotaOCR(arquivo) {
     }
     const nota = texto.match(/NOTA FISCAL\s*:?\s*\d*\s*\/?\s*(\d{6,})/);
     if (nota) $("notaNumero").value = nota[1];
-    const forn = texto.match(/NOTA FISCAL[^\n]*-\s*\d*-?\s*([A-Z][A-Z .&]{3,})/);
-    { const f = String(forn[1]).trim();
-      const m = f.match(/^([A-Za-z0-9]+)\s*[-–]\s*(.*)$/);
-      if ($("notaFornCodigo")) $("notaFornCodigo").value = m ? m[1] : "";
-      $("notaFornecedor").value = (m ? m[2] : f).toUpperCase(); }
+    const forn = texto.match(/NOTA FISCAL[^\n]*?(?<![\dA-Z])([A-Z]?\d{1,6})\s*[-–]\s*([A-Z][A-Z .&]{3,})/)
+      || texto.match(/NOTA FISCAL[^\n]*?[-–\/]\s*([A-Z][A-Z .&]{3,})/);
+    if (forn) {
+      const temCodigo = forn.length > 2 && forn[2];
+      if ($("notaFornCodigo")) $("notaFornCodigo").value = temCodigo ? forn[1] : "";
+      $("notaFornecedor").value = (temCodigo ? forn[2] : forn[1]).trim().toUpperCase();
+    }
     const codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
       .filter((c) => c !== $("notaNumero").value))];
     if (codigos.length) {
@@ -4292,6 +4295,7 @@ async function lerFotoNotaOCR(arquivo) {
     }
     const dt = new DataTransfer(); dt.items.add(arquivo);
     $("notaArquivo").files = dt.files;
+    $("notaFornCodigo")?.dispatchEvent(new Event("change"));
     mostrarMsg($("notaMsg"),
       "Foto lida sem IA. Confira cada campo e código antes de salvar — foto torta ou escura pode trocar dígito.", "ok");
   } catch (e) {
@@ -4332,11 +4336,13 @@ async function importarPdfNota(arquivo) {
     }
     const nota = texto.match(/NOTA FISCAL\s*:?\s*\d*\s*\/?\s*(\d{6,})/);
     if (nota) $("notaNumero").value = nota[1];
-    const forn = texto.match(/NOTA FISCAL[^\n]*?-\s*(?:[A-Z]?\d+\s*-\s*)?([A-Z][A-Z0-9 .&-]{3,}?)(?:\s+CODIGO|\s+QTDE|$)/);
-    { const f = String(forn[1]).trim();
-      const m = f.match(/^([A-Za-z0-9]+)\s*[-–]\s*(.*)$/);
-      if ($("notaFornCodigo")) $("notaFornCodigo").value = m ? m[1] : "";
-      $("notaFornecedor").value = (m ? m[2] : f).toUpperCase(); }
+    const forn = texto.match(/NOTA FISCAL[^\n]*?(?<![\dA-Z])([A-Z]?\d{1,6})\s*[-–]\s*([A-Z][A-Z0-9 .&-]{3,}?)(?:\s+CODIGO|\s+QTDE|$)/)
+      || texto.match(/NOTA FISCAL[^\n]*?[-–\/]\s*([A-Z][A-Z0-9 .&-]{3,}?)(?:\s+CODIGO|\s+QTDE|$)/);
+    if (forn) {
+      const temCodigo = forn.length > 2 && forn[2];
+      if ($("notaFornCodigo")) $("notaFornCodigo").value = temCodigo ? forn[1] : "";
+      $("notaFornecedor").value = (temCodigo ? forn[2] : forn[1]).trim().toUpperCase();
+    }
     let codigos = [...new Set([...texto.matchAll(/\b([A-Z0-9][A-Z0-9.\-/]*[A-Z0-9]|[A-Z0-9]{3,})\s+\d+,\d{3}\s+\d+,\d{6}\s+\d{4}\b/g)]
       .map((m) => m[1]).filter((c) => c !== $("notaNumero").value))];
     if (!codigos.length) codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
@@ -4347,6 +4353,7 @@ async function importarPdfNota(arquivo) {
     }
     const dt = new DataTransfer(); dt.items.add(arquivo);
     $("notaArquivo").files = dt.files;
+    $("notaFornCodigo")?.dispatchEvent(new Event("change"));
     mostrarMsg($("notaMsg"),
       "PDF importado e campos preenchidos. Confira e clique em Salvar nota.", "ok");
   } catch (e) {
