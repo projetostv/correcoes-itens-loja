@@ -1067,6 +1067,8 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:end">
           <div style="flex:.5;min-width:140px"><label>Código do fornecedor</label>
             <input class="field" id="fornCodigo" placeholder="Ex.: 1178"></div>
+          <div style="flex:1;min-width:240px"><label>Nome do fornecedor (opcional)</label>
+            <input class="field" id="fornNome" placeholder="Ex.: TAURUS HELMETS"></div>
           <div style="flex:.6;min-width:180px"><label>Grupo</label>
             <input class="field" id="fornGrupo" list="listaGruposForn" placeholder="Ex.: 285"></div>
           <button class="btn-buscar" id="btnSalvarForn" type="button">Salvar relação</button>
@@ -4553,10 +4555,10 @@ async function carregarFornecedores() {
   }
   $("areaFornecedores").innerHTML = fornecedorGrupos.length
     ? `<div class="tabela-wrap"><table class="itens-grupo"><thead><tr>
-       <th>Código do fornecedor</th><th>Grupo</th><th></th></tr></thead><tbody>` +
+       <th>Código do fornecedor</th><th>Nome</th><th>Grupo</th><th></th></tr></thead><tbody>` +
       fornecedorGrupos.map((f) => `<tr>
         <td><strong>${esc(f.codigo || "")}</strong></td>
-        <td><strong>${esc(f.grupo)}</strong></td>
+        <td>${esc(f.fornecedor || "")}</td><td><strong>${esc(f.grupo)}</strong></td>
         <td><button class="btn-secundario excluir-forn" type="button"
           data-id="${f.id}">Excluir</button></td></tr>`).join("") +
       "</tbody></table></div>"
@@ -4571,7 +4573,7 @@ async function carregarFornecedores() {
 }
 $("btnSalvarForn")?.addEventListener("click", async () => {
   const codigo = $("fornCodigo").value.trim();
-  const fornecedor = "";
+  const fornecedor = $("fornNome").value.trim();
   const grupo = $("fornGrupo").value.trim();
   if (!codigo || !grupo)
     return mostrarMsg($("fornMsg"), "Preencha o código do fornecedor e o grupo.", "aviso");
@@ -4579,7 +4581,7 @@ $("btnSalvarForn")?.addEventListener("click", async () => {
     await api("/rest/v1/fornecedor_grupos", {
       method: "POST", headers: { "Prefer": "return=minimal" },
       body: JSON.stringify({ codigo, fornecedor, grupo }) });
-    $("fornCodigo").value = ""; $("fornGrupo").value = "";
+    $("fornCodigo").value = ""; $("fornNome").value = ""; $("fornGrupo").value = "";
     mostrarMsg($("fornMsg"), "Relação salva: " + codigo + " → grupo " + grupo, "ok");
     carregarFornecedores();
   } catch (e) { mostrarMsg($("fornMsg"), "Erro ao salvar: " + e.message, "erro"); }
