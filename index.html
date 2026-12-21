@@ -4621,10 +4621,58 @@ async function carregarFornecedores() {
       fornecedorGrupos.map((f) => `<tr>
         <td><strong>${esc(f.codigo || "")}</strong></td>
         <td>${esc(f.fornecedor || "")}</td><td><strong>${esc(f.grupo)}</strong></td>
-        <td><button class="btn-secundario excluir-forn" type="button"
+        <td><button class="btn-secundario editar-forn" type="button"
+          data-id="${f.id}">Editar</button>
+        <button class="btn-secundario excluir-forn" type="button"
           data-id="${f.id}">Excluir</button></td></tr>`).join("") +
       "</tbody></table></div>"
     : '<p class="hint">Nenhum fornecedor relacionado ainda.</p>';
+  $("areaFornecedores").querySelectorAll(".editar-forn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const atual = fornecedorGrupos.find((f) => String(f.id) === b.dataset.id);
+      if (!atual) return;
+      const codigo = prompt("Código do fornecedor:", atual.codigo || "");
+      if (codigo === null) return;
+      const nome = prompt("Nome do fornecedor:", atual.fornecedor || "");
+      if (nome === null) return;
+      const grupo = prompt("Grupo desta relação:", atual.grupo || "");
+      if (grupo === null || !grupo.trim()) return;
+      const iguais = fornecedorGrupos.filter((f) =>
+        (atual.codigo && String(f.codigo || "").toUpperCase() ===
+          String(atual.codigo).toUpperCase()) ||
+        (atual.fornecedor && nomeUnificado(f.fornecedor) ===
+          nomeUnificado(atual.fornecedor)));
+      try {
+        for (const f of iguais)
+          await api("/rest/v1/fornecedor_grupos?id=eq." + f.id, {
+            method: "PATCH", headers: { "Prefer": "return=minimal" },
+            body: JSON.stringify({ codigo: codigo.trim() || null,
+              fornecedor: nome.trim() || null,
+              ...(String(f.id) === String(atual.id)
+                ? { grupo: grupo.trim() } : {}) }) });
+        // atualiza tambem as notas desse fornecedor
+        if (!notas.length) { try { await carregarNotas(); } catch { /* segue */ } }
+        for (const n of notas) {
+          const m = String(n.fornecedor || "").match(/^\s*([A-Za-z0-9]+)\s*[-–]\s*(.*)$/);
+          const codNota = m ? m[1] : "";
+          const nomeNota = m ? m[2] : String(n.fornecedor || "");
+          const mesmo = (atual.codigo && codNota.toUpperCase() ===
+              String(atual.codigo).toUpperCase()) ||
+            (atual.fornecedor && nomeUnificado(nomeNota) ===
+              nomeUnificado(atual.fornecedor));
+          if (!mesmo) continue;
+          const novo = [codigo.trim(), nome.trim()].filter(Boolean)
+            .join("-").toUpperCase();
+          await api("/rest/v1/notas_fiscais?id=eq." + n.id, {
+            method: "PATCH", headers: { "Prefer": "return=minimal" },
+            body: JSON.stringify({ fornecedor: novo || null }) });
+          n.fornecedor = novo;
+        }
+        mostrarMsg($("fornMsg"),
+          "Atualizei " + iguais.length + " relação(ões) desse fornecedor.", "ok");
+        carregarFornecedores();
+      } catch (e) { mostrarMsg($("fornMsg"), "Erro ao editar: " + e.message, "erro"); }
+    }));
   $("areaFornecedores").querySelectorAll(".excluir-forn").forEach((b) =>
     b.addEventListener("click", async () => {
       if (!confirm("Excluir essa relação?")) return;
