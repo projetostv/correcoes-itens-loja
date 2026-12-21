@@ -625,7 +625,7 @@
     height:48px;padding:0 20px;border-radius:12px;display:inline-flex;
     align-items:center;justify-content:center;font-size:15px}
   #fltNotaMes,#fltNotaStatus{width:auto;min-width:170px}
-  #fltNotaBusca{max-width:320px}
+  #fltNotaBusca{flex:1;min-width:320px}
 
   /* fonte profissional do menu, sem negrito */
   .abas-principais,.aba-principal,.abas-titulo,.abas-rodape{
@@ -1053,7 +1053,7 @@
           <select id="fltNotaMes"></select>
           <select id="fltNotaStatus"><option value="">Todos os status</option>
             <option>Pendente</option><option>Resolvida</option></select>
-          <input class="field" id="fltNotaBusca" placeholder="Buscar número ou fornecedor" style="max-width:280px">
+          <input class="field" id="fltNotaBusca" placeholder="🔍 Buscar nota: número, fornecedor, loja, código do item..." style="flex:1;min-width:320px">
         </div>
         <div id="notasResumo"></div>
         <div id="areaNotas"></div>
@@ -3989,7 +3989,8 @@ function notasFiltradas() {
     (empresaAtual === "GERAL" || !n.empresa || n.empresa === empresaAtual) &&
     (!mes || (n.data_emissao || n.criado_em || "").startsWith(mes)) &&
     (!st || n.status === st) &&
-    (!busca || ((n.numero || "") + " " + (n.fornecedor || "")).toUpperCase().includes(busca)))
+    (!busca || [n.numero, n.fornecedor, n.loja, n.responsavel, n.motivo,
+      n.codigos].join(" ").toUpperCase().includes(busca)))
     .sort((a, b) => (a.status === "Resolvida") - (b.status === "Resolvida") ||
       String(b.data_emissao || b.criado_em || "")
         .localeCompare(String(a.data_emissao || a.criado_em || "")));
