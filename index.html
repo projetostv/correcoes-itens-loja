@@ -773,6 +773,7 @@
         <button class="aba-principal sub-aba" type="button" data-aba="analises-notas"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>Notas fiscais</button>
       </div>
       <button class="aba-principal" type="button" data-aba="notas"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Notas fiscais</button>
+      <button class="aba-principal" type="button" data-aba="fornecedores"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span>Fornecedores</span></button>
       <p class="abas-rodape">155.968 itens na base. v19h50<br>Busca por NFe, barras, RND ou N.Fábrica.</p>
     </nav>
     <div class="conteudo">
@@ -1057,6 +1058,21 @@
         <div id="notasResumo"></div>
         <div id="areaNotas"></div>
         <div id="notaDetalhe"></div>
+      </div>
+    </div>
+    <div id="abaFornecedores" class="hidden">
+      <div class="card busca-card">
+        <p class="busca-titulo">Fornecedores e grupos</p>
+        <p class="busca-sub">Relacione cada fornecedor ao grupo dele — o mesmo fornecedor pode ter vários grupos, é só salvar uma relação pra cada grupo. Na nota, ao preencher o fornecedor, o grupo entra sozinho e a procura já relaciona os itens.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:end">
+          <div style="flex:1;min-width:240px"><label>Fornecedor</label>
+            <input class="field" id="fornNome" placeholder="Ex.: 1178-TAURUS HELMETS"></div>
+          <div style="flex:.6;min-width:180px"><label>Grupo</label>
+            <input class="field" id="fornGrupo" list="listaGruposForn" placeholder="Ex.: 285"></div>
+          <button class="btn-buscar" id="btnSalvarForn" type="button">Salvar relação</button>
+        </div>
+        <div id="fornMsg"></div>
+        <div id="areaFornecedores"></div>
       </div>
     </div>
     <div id="abaAnalises" class="hidden">
@@ -4103,6 +4119,18 @@ function abrirNota(id) {
       janela.addEventListener("click", (e) => { if (e.target === janela) fechar(); });
     } catch (e) { alert("Erro ao abrir o arquivo: " + e.message); }
   });
+  if (!$("notaGrupo").value.trim() && n.fornecedor) {
+    grupoDoFornecedor(n.fornecedor).then((g) => {
+      if (g && !$("notaGrupo").value.trim()) $("notaGrupo").value = g;
+    });
+  }
+  $("notaFornecedor")?.addEventListener("change", async () => {
+    const g = await grupoDoFornecedor($("notaFornecedor").value.trim());
+    if (g) {
+      $("notaGrupo").value = g;
+      if (codigosNotaAtual().length) resolverNota();
+    }
+  });
   $("notaDetalhe").scrollIntoView({ behavior: "smooth" });
 }
 function adicionarCampoItemNota(codigo) {
@@ -4379,9 +4407,12 @@ async function resolverNota() {
   $("notaResultado").innerHTML = '<p class="hint">Procurando cada código no banco...</p>';
   const empresa = $("notaEmpresa").value;
   const grupo = ($("notaGrupo")?.value || "").trim();
-  const filtroGrupo = !grupo ? "" : (/^\d+$/.test(grupo)
-    ? "&categoria=eq." + encodeURIComponent(grupo.padStart(3, "0"))
-    : "&descricao_categoria=ilike.*" + encodeURIComponent(grupo) + "*");
+  const gruposNota = grupo.split(/[,;]+/).map((g) => g.trim()).filter(Boolean);
+  const filtroGrupo = !gruposNota.length ? ""
+    : gruposNota.every((g) => /^\d+$/.test(g))
+      ? "&categoria=in.(" + gruposNota.map((g) => g.padStart(3, "0")).join(",") + ")"
+      : "&or=(" + gruposNota.map((g) =>
+          "descricao_categoria.ilike.*" + encodeURIComponent(g) + "*").join(",") + ")";
   const linhas = [];
   const achadosPorCodigo = {};
   let feitos = 0;
@@ -4503,6 +4534,68 @@ async function resolverNota() {
     }));
 }
 
+let fornecedorGrupos = [];
+async function carregarFornecedores() {
+  if (!$("listaGruposForn")) {
+    const dl = document.createElement("datalist");
+    dl.id = "listaGruposForn";
+    dl.innerHTML = (empresaAtual === "NE" ? GRUPOS_NE : GRUPOS)
+      .map(([numero, nome]) => `<option value="${esc(numero)}">${esc(nome)}</option>`).join("");
+    document.body.appendChild(dl);
+  }
+  try {
+    fornecedorGrupos = await api(
+      "/rest/v1/fornecedor_grupos?select=*&order=fornecedor.asc");
+  } catch (e) {
+    $("areaFornecedores").innerHTML =
+      `<div class="msg aviso" style="display:block">A tabela de fornecedores ainda não existe. Rode o SQL que te mandei no Supabase e recarregue.</div>`;
+    return;
+  }
+  $("areaFornecedores").innerHTML = fornecedorGrupos.length
+    ? `<div class="tabela-wrap"><table class="itens-grupo"><thead><tr>
+       <th>Fornecedor</th><th>Grupo</th><th></th></tr></thead><tbody>` +
+      fornecedorGrupos.map((f) => `<tr>
+        <td>${esc(f.fornecedor)}</td><td><strong>${esc(f.grupo)}</strong></td>
+        <td><button class="btn-secundario excluir-forn" type="button"
+          data-id="${f.id}">Excluir</button></td></tr>`).join("") +
+      "</tbody></table></div>"
+    : '<p class="hint">Nenhum fornecedor relacionado ainda.</p>';
+  $("areaFornecedores").querySelectorAll(".excluir-forn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirm("Excluir essa relação?")) return;
+      await api("/rest/v1/fornecedor_grupos?id=eq." + b.dataset.id,
+        { method: "DELETE", headers: { "Prefer": "return=minimal" } });
+      carregarFornecedores();
+    }));
+}
+$("btnSalvarForn")?.addEventListener("click", async () => {
+  const fornecedor = $("fornNome").value.trim();
+  const grupo = $("fornGrupo").value.trim();
+  if (!fornecedor || !grupo)
+    return mostrarMsg($("fornMsg"), "Preencha fornecedor e grupo.", "aviso");
+  try {
+    await api("/rest/v1/fornecedor_grupos", {
+      method: "POST", headers: { "Prefer": "return=minimal" },
+      body: JSON.stringify({ fornecedor, grupo }) });
+    $("fornNome").value = ""; $("fornGrupo").value = "";
+    mostrarMsg($("fornMsg"), "Relação salva: " + fornecedor + " → grupo " + grupo, "ok");
+    carregarFornecedores();
+  } catch (e) { mostrarMsg($("fornMsg"), "Erro ao salvar: " + e.message, "erro"); }
+});
+async function grupoDoFornecedor(fornecedor) {
+  if (!fornecedor) return "";
+  if (!fornecedorGrupos.length) {
+    try { fornecedorGrupos = await api("/rest/v1/fornecedor_grupos?select=*"); }
+    catch { return ""; }
+  }
+  const alvo = nomeUnificado(fornecedor);
+  const achados = fornecedorGrupos.filter((f) =>
+    nomeUnificado(f.fornecedor) === alvo ||
+    alvo.includes(nomeUnificado(f.fornecedor)) ||
+    nomeUnificado(f.fornecedor).includes(alvo));
+  return [...new Set(achados.map((f) => f.grupo))].join(", ");
+}
+
 function irParaAba(aba) {
   if (["cadastros", "ia", "importacao", "notas"].includes(aba)) {
     $("submenuCadastros").classList.remove("hidden");
@@ -4519,6 +4612,7 @@ function irParaAba(aba) {
   $("abaIA").classList.toggle("hidden", aba !== "ia");
   $("abaAnalises").classList.toggle("hidden", aba !== "analises");
   $("abaNotas").classList.toggle("hidden", aba !== "notas");
+  $("abaFornecedores").classList.toggle("hidden", aba !== "fornecedores");
   $("abaAnalisesNotas").classList.toggle("hidden", aba !== "analises-notas");
   if (["analises", "analises-notas"].includes(aba)) {
     $("submenuAnalises").classList.remove("hidden");
@@ -4526,6 +4620,7 @@ function irParaAba(aba) {
   }
   if (aba === "analises-notas") carregarAnalisesNotas();
   if (aba === "notas" && !notas.length) carregarNotas();
+  if (aba === "fornecedores") carregarFornecedores();
   if (aba === "analises") carregarAnalises();
   if (aba === "inicio") carregarInicio();
   if (aba === "importacao") carregarHistorico();
