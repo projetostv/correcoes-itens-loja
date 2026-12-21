@@ -60,7 +60,14 @@
   <div class="abas">
     <button class="aba ativa" data-aba="cadastros" type="button">Cadastros</button>
     <button class="aba" data-aba="analises" type="button">Análises</button>
+    <button class="aba" data-aba="notas" type="button">Notas fiscais</button>
+    <button class="aba" data-aba="analises-notas" type="button">Análises das notas</button>
     <button class="aba" id="btnRecarregar" type="button">Recarregar</button>
+    <select id="seletorEmpresa" title="Empresa" style="width:auto;margin-left:auto;padding:12px 18px;border-radius:999px;font-weight:900">
+      <option value="GERAL">GERAL — BO + NE</option>
+      <option value="BO">BO — Bezerra Oliveira</option>
+      <option value="NE">NE — Nosso Estoque</option>
+    </select>
   </div>
   <p class="msg" id="msg">Carregando...</p>
 
@@ -80,6 +87,29 @@
       <th>Arquivo do comprador</th><th>Observação</th></tr></thead>
       <tbody id="corpo"></tbody>
     </table></div></div>
+  </section>
+
+  <section id="abaNotas" hidden>
+    <div class="card"><div class="filtros">
+      <div><label>Buscar nota</label><input id="fNotaBusca" placeholder="Número, fornecedor, loja..."></div>
+      <div><label>Status</label><select id="fNotaStatus">
+        <option value="">Todos</option><option>Pendente</option><option>Resolvida</option></select></div>
+    </div></div>
+    <div class="card"><p id="notasResumo"></p><div class="tabela-wrap"><table>
+      <thead><tr><th>Nota</th><th>Fornecedor</th><th>Loja</th><th>Empresa</th>
+      <th>Emissão</th><th>Itens</th><th>Motivo</th><th>Responsável</th><th>Status</th></tr></thead>
+      <tbody id="corpoNotas"></tbody>
+    </table></div></div>
+  </section>
+
+  <section id="abaAnalisesNotas" hidden>
+    <div class="card"><div class="grade" id="kpisNotas"></div></div>
+    <div class="cols">
+      <div class="card"><h2>Notas por responsável</h2><div id="grafNotaResp"></div></div>
+      <div class="card"><h2>Notas por motivo</h2><div id="grafNotaMotivo"></div></div>
+      <div class="card"><h2>Notas por fornecedor</h2><div id="grafNotaForn"></div></div>
+      <div class="card"><h2>Últimos meses</h2><div id="grafNotaMeses"></div></div>
+    </div>
   </section>
 
   <section id="abaAnalises" hidden>
@@ -102,7 +132,9 @@
 <script>
 const URL_BANCO = "https://rqpqghpyhfcsvzwyqkhz.supabase.co";
 const CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJxcHFnaHB5aGZjc3Z6d3lxa2h6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjA5NTEsImV4cCI6MjExMjk5Njk1MX0.8w592YrgtMBYkZgqR4kCRcovV59K_6JMFbBQKTqiuhc";
-let cadastros = [], anexos = {}, meses = [], mesAtual = "";
+let cadastros = [], notas = [], corrigidos = 0, anexos = {}, meses = [], mesAtual = "", empresaAtual = "GERAL";
+const daEmpresa = (c) => empresaAtual === "GERAL" || !c.empresa ||
+  c.empresa === empresaAtual || c.empresa === "NE/BO";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -135,8 +167,16 @@ async function carregar() {
     $("listaCompradores").innerHTML =
       [...new Set(cadastros.map((c) => c.solicitante).filter(Boolean))].sort()
         .map((v) => `<option value="${esc(v)}">`).join("");
-    $("msg").textContent = cadastros.length + " cadastros · atualizado agora";
-    renderizar(); renderizarAnalises();
+    try {
+      notas = await buscar("/rest/v1/notas_resumo?select=*&limit=2000");
+    } catch (e) { notas = []; }
+    try {
+      const c = await buscar("/rest/v1/correcoes_resumo?select=*");
+      corrigidos = c[0]?.total || 0;
+    } catch (e) { corrigidos = 0; }
+    $("msg").textContent = cadastros.length + " cadastros · " + notas.length +
+      " notas · " + corrigidos.toLocaleString("pt-BR") + " itens corrigidos · atualizado agora";
+    renderizar(); renderizarAnalises(); renderizarNotas(); renderizarAnalisesNotas();
   } catch (e) {
     $("msg").textContent = "Não consegui carregar. Tente Recarregar.";
     $("msg").className = "msg erro";
@@ -150,6 +190,7 @@ function renderizar() {
   const busca = unificado($("fBusca").value), mes = $("fMes").value;
   const status = unificado($("fStatus").value), comprador = unificado($("fComprador").value);
   const lista = cadastros.filter((c) => {
+    if (!daEmpresa(c)) return false;
     if (mes && String(c.data_solicitada||"").slice(0,7) !== mes &&
         String(c.data_conclusao||"").slice(0,7) !== mes) return false;
     if (status && unificado(c.status) !== status) return false;
@@ -157,6 +198,11 @@ function renderizar() {
     if (busca && !unificado([c.fornecedor,c.solicitante,c.responsavel,c.observacao]
       .join(" ")).includes(busca)) return false;
     return true;
+  }).sort((a, b) => {
+    const ordem = (c) => unificado(c.status) === "PENDENTE" ? 0
+      : unificado(c.status) === "EM ANDAMENTO" ? 1 : 2;
+    return ordem(a) - ordem(b) ||
+      String(b.data_solicitada || "").localeCompare(String(a.data_solicitada || ""));
   });
   $("corpo").innerHTML = lista.map((c) => `<tr>
     <td>${dataBR(c.data_solicitada)}</td><td>${esc(c.empresa || "—")}</td>
@@ -189,23 +235,76 @@ function barras(pares) {
 }
 function renderizarAnalises() {
   $("mesNome").textContent = mesAtual ? nomeMes(mesAtual) : "—";
-  const concluidos = cadastros.filter((c) => unificado(c.status) === "CONCLUIDO" &&
+  const daEmp = cadastros.filter(daEmpresa);
+  const concluidos = daEmp.filter((c) => unificado(c.status) === "CONCLUIDO" &&
     String(c.data_conclusao||"").slice(0,7) === mesAtual);
-  const pendentes = cadastros.filter((c) => unificado(c.status) !== "CONCLUIDO");
+  const pendentes = daEmp.filter((c) => unificado(c.status) !== "CONCLUIDO");
   const itens = concluidos.reduce((n,c) => n + (Number(c.quantidade)||0), 0);
   const itensPend = pendentes.reduce((n,c) => n + (Number(c.quantidade)||0), 0);
   $("kpis").innerHTML = `
     <div class="kpi"><strong>${itens.toLocaleString("pt-BR")}</strong><span>itens cadastrados no mês</span></div>
     <div class="kpi"><strong>${concluidos.length}</strong><span>cadastros concluídos no mês</span></div>
     <div class="kpi claro"><strong>${pendentes.length}</strong>
-      <span>cadastros pendentes · ${itensPend.toLocaleString("pt-BR")} itens</span></div>`;
+      <span>cadastros pendentes · ${itensPend.toLocaleString("pt-BR")} itens</span></div>
+    <div class="kpi claro"><strong>${corrigidos.toLocaleString("pt-BR")}</strong><span>itens corrigidos</span></div>
+    <div class="kpi claro"><strong>${notas.filter(daEmpresa).length}</strong><span>notas fiscais</span></div>`;
   $("grafComprador").innerHTML = barras(agrupar(concluidos, (c) => unificado(c.solicitante)));
   $("grafFabrica").innerHTML = barras(agrupar(concluidos, (c) => unificado(c.fornecedor)));
   $("grafResp").innerHTML = barras(agrupar(concluidos, (c) => c.responsavel || "Sem responsável"));
   $("grafMeses").innerHTML = barras(meses.slice(-6).map((ym) => [nomeMes(ym),
-    cadastros.filter((c) => unificado(c.status) === "CONCLUIDO" &&
+    daEmp.filter((c) => unificado(c.status) === "CONCLUIDO" &&
       String(c.data_conclusao||"").slice(0,7) === ym)
       .reduce((n,c) => n + (Number(c.quantidade)||0), 0)]));
+}
+function qtdItensNota(n) {
+  return String(n.codigos || "").split(/[\s,;]+/).filter(Boolean).length;
+}
+function renderizarNotas() {
+  const busca = unificado($("fNotaBusca").value), st = $("fNotaStatus").value;
+  const lista = notas.filter((n) => daEmpresa(n) &&
+    (!st || n.status === st) &&
+    (!busca || unificado([n.numero, n.fornecedor, n.loja, n.responsavel]
+      .join(" ")).includes(busca)))
+    .sort((a, b) => (a.status === "Resolvida") - (b.status === "Resolvida") ||
+      String(b.data_emissao || "").localeCompare(String(a.data_emissao || "")));
+  $("notasResumo").textContent = lista.length + " nota(s) · " +
+    lista.filter((n) => n.status !== "Resolvida").length + " pendente(s) · " +
+    lista.reduce((a, n) => a + qtdItensNota(n), 0) + " item(ns) não importado(s)";
+  $("corpoNotas").innerHTML = lista.map((n) => `<tr>
+    <td><strong>${esc(n.numero || "")}</strong></td>
+    <td>${esc(n.fornecedor || "")}</td><td>${esc(n.loja || "—")}</td>
+    <td>${esc(n.empresa || "BO")}</td><td>${dataBR(n.data_emissao)}</td>
+    <td>${qtdItensNota(n)}</td><td>${esc(n.motivo || "—")}</td>
+    <td>${esc(n.responsavel || "—")}</td>
+    <td><span class="pill ${n.status === "Resolvida" ? "concluido" : "pendente"}">${esc(n.status || "Pendente")}</span></td>
+    </tr>`).join("") ||
+    '<tr><td colspan="9">Nenhuma nota encontrada.</td></tr>';
+}
+function agruparNotas(lista, chave) {
+  const mapa = {};
+  for (const n of lista) {
+    const nome = chave(n) || "Sem informação";
+    mapa[nome] = (mapa[nome] || 0) + 1;
+  }
+  return Object.entries(mapa).sort((a, b) => b[1] - a[1]).slice(0, 12);
+}
+function renderizarAnalisesNotas() {
+  const daEmp = notas.filter(daEmpresa);
+  const pend = daEmp.filter((n) => n.status !== "Resolvida");
+  $("kpisNotas").innerHTML = `
+    <div class="kpi"><strong>${daEmp.length}</strong><span>notas fiscais</span></div>
+    <div class="kpi claro"><strong>${pend.length}</strong>
+      <span>notas pendentes · ${pend.reduce((a, n) => a + qtdItensNota(n), 0)} itens</span></div>
+    <div class="kpi claro"><strong>${daEmp.length - pend.length}</strong><span>notas resolvidas</span></div>
+    <div class="kpi claro"><strong>${corrigidos.toLocaleString("pt-BR")}</strong><span>itens corrigidos</span></div>`;
+  $("grafNotaResp").innerHTML = barras(agruparNotas(daEmp, (n) => n.responsavel || "Sem responsável"));
+  $("grafNotaMotivo").innerHTML = barras(agruparNotas(daEmp, (n) => n.motivo || "Sem motivo"));
+  $("grafNotaForn").innerHTML = barras(agruparNotas(daEmp, (n) => unificado(n.fornecedor)));
+  const mesesNotas = [...new Set(daEmp.map((n) =>
+    String(n.data_emissao || "").slice(0, 7)).filter(Boolean))].sort();
+  $("grafNotaMeses").innerHTML = barras(mesesNotas.slice(-6).map((ym) =>
+    [nomeMes(ym), daEmp.filter((n) =>
+      String(n.data_emissao || "").slice(0, 7) === ym).length]));
 }
 document.querySelectorAll("[data-aba]").forEach((btn) =>
   btn.addEventListener("click", () => {
@@ -213,10 +312,18 @@ document.querySelectorAll("[data-aba]").forEach((btn) =>
     btn.classList.add("ativa");
     $("abaCadastros").hidden = btn.dataset.aba !== "cadastros";
     $("abaAnalises").hidden = btn.dataset.aba !== "analises";
+    $("abaNotas").hidden = btn.dataset.aba !== "notas";
+    $("abaAnalisesNotas").hidden = btn.dataset.aba !== "analises-notas";
   }));
 ["fBusca","fMes","fStatus","fComprador"].forEach((id) =>
   $(id).addEventListener("input", renderizar));
+["fNotaBusca","fNotaStatus"].forEach((id) =>
+  $(id).addEventListener("input", renderizarNotas));
 $("btnRecarregar").addEventListener("click", carregar);
+$("seletorEmpresa").addEventListener("change", (e) => {
+  empresaAtual = e.target.value; renderizar(); renderizarAnalises();
+  renderizarNotas(); renderizarAnalisesNotas();
+});
 $("mesAnt").addEventListener("click", () => {
   const i = meses.indexOf(mesAtual);
   if (i > 0) { mesAtual = meses[i-1]; renderizarAnalises(); }
