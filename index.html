@@ -2588,6 +2588,11 @@ function renderizarCadastroDetalhe() {
     ${c.id ? `
     <aside class="guia-importacoes">
     <div class="correcao">
+      <h3>Observações do comprador</h3>
+      <div id="areaObsComprador"><p class="hint">Carregando...</p></div>
+    </div>
+
+    <div class="correcao">
       <h3>Ficha recebida do comprador</h3>
       <p>Salve aqui a ficha do jeito que ela chegou — bagunçada mesmo, do e-mail.
          Ela fica guardada neste cadastro pra você baixar e ajeitar depois,
@@ -3282,7 +3287,20 @@ async function salvarComprador() {
 }
 
 let arquivosCadastro = [];
+async function carregarObsComprador() {
+  const area = $("areaObsComprador");
+  if (!area || !cadastroAberto?.id) return;
+  try {
+    const lista = await api("/rest/v1/cadastro_observacoes?select=*&cadastro_id=eq." +
+      cadastroAberto.id + "&order=criado_em.desc");
+    area.innerHTML = lista.length ? lista.map((o) =>
+      `<p style="margin:6px 0"><strong>${esc(o.texto)}</strong><br>
+       <span class="hint">${new Date(o.criado_em).toLocaleString("pt-BR")}</span></p>`).join("")
+      : '<p class="hint">Nenhuma observação do comprador ainda.</p>';
+  } catch { area.innerHTML = '<p class="hint">Observações indisponíveis (rode o SQL).</p>'; }
+}
 async function carregarArquivosCadastro() {
+  carregarObsComprador();
   try {
     arquivosCadastro = await api("/rest/v1/cadastro_arquivos" +
       "?select=id,nome,mime,tamanho,criado_em&cadastro_id=eq." + cadastroAberto.id +
