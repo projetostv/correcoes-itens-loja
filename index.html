@@ -3514,6 +3514,16 @@ async function carregarInicio() {
       .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
     const itensPendentes = pendentes
       .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
+    let itensCorrigidos = 0, totalNotas = 0, notasPendentes = 0;
+    try {
+      const c = await apiComTotal("/rest/v1/correcoes_itens?select=id&limit=1");
+      itensCorrigidos = c.total;
+    } catch { /* segue sem */ }
+    try {
+      if (!notas.length) await carregarNotas();
+      totalNotas = notas.length;
+      notasPendentes = notas.filter((n) => n.status !== "Resolvida").length;
+    } catch { /* segue sem */ }
     $("inicioNumeros").innerHTML = `
       <button class="inicio-num ${pendentes.length ? "alerta" : ""}" type="button" data-ir="cadastros">
         <strong>${pendentes.length}</strong><span>cadastros pendentes · ${itensPendentes.toLocaleString("pt-BR")} itens pendentes${semResp ? " · " + semResp + " sem responsável" : ""}</span></button>
@@ -3522,7 +3532,11 @@ async function carregarInicio() {
       <button class="inicio-num" type="button" data-ir="cadastros">
         <strong>${concluidos}</strong><span>concluídos</span></button>
       <button class="inicio-num" type="button" data-ir="busca">
-        <strong>155.968</strong><span>itens na base</span></button>`;
+        <strong>155.968</strong><span>itens na base</span></button>
+      <button class="inicio-num" type="button" data-ir="importacao">
+        <strong>${itensCorrigidos.toLocaleString("pt-BR")}</strong><span>itens corrigidos</span></button>
+      <button class="inicio-num ${notasPendentes ? "alerta" : ""}" type="button" data-ir="notas">
+        <strong>${totalNotas}</strong><span>notas fiscais · ${notasPendentes} pendente(s)</span></button>`;
     document.querySelectorAll("#inicioNumeros [data-ir]").forEach((btn) =>
       btn.addEventListener("click", () => irParaAba(btn.dataset.ir)));
     const lista = [...pendentes].sort((a, b) =>
