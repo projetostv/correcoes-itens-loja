@@ -4108,17 +4108,59 @@ function adicionarCampoItemNota(codigo) {
   const vinc = vinculosNota[codigo];
   linha.innerHTML = `<span class="hint" style="min-width:64px">Item ${$("notaItens").children.length + 1}</span>
     <input class="field nota-item-codigo" placeholder="Código do item na nota" value="${esc(codigo || "")}" style="flex:.55;height:30px;padding:4px 10px;margin:0">
-    <input class="field nota-item-vinculado"
-      placeholder="Digite o código do item do banco pra relacionar"
-      value="${vinc ? esc(vinc.codigo_item + " — " + (vinc.descricao || "")) : ""}"
-      style="flex:1.45;background:#eef6ff;height:30px;padding:4px 10px;margin:0">
+    <span style="flex:1.45;position:relative;display:flex">
+      <input class="field nota-item-vinculado" autocomplete="off"
+        placeholder="Digite o código do item do banco pra relacionar"
+        value="${vinc ? esc(vinc.codigo_item + " — " + (vinc.descricao || "")) : ""}"
+        style="flex:1;background:#eef6ff;height:30px;padding:4px 10px;margin:0">
+      <span class="sugestoes nota-sugestoes hidden"></span>
+    </span>
     <select class="nota-item-correcao" style="flex:.8;height:30px;padding:4px 10px;margin:0">
       ${["", "Código NFe corrigido", "Fornecedor corrigido", "Item cadastrado",
          "Código de barras corrigido", "Só vinculado", "Outro"]
         .map((o) => `<option ${vinc?.correcao === o ? "selected" : ""}>${o}</option>`).join("")}
     </select>
     <button class="btn-secundario" type="button" title="Remover item">×</button>`;
-  linha.querySelector(".nota-item-vinculado").addEventListener("change", async (e) => {
+  const campoVinc = linha.querySelector(".nota-item-vinculado");
+  const caixaSug = linha.querySelector(".nota-sugestoes");
+  let relogioSug = null;
+  campoVinc.addEventListener("input", () => {
+    clearTimeout(relogioSug);
+    const termo = campoVinc.value.trim().split("—")[0].trim();
+    if (termo.length < 2) { caixaSug.classList.add("hidden"); return; }
+    relogioSug = setTimeout(async () => {
+      try {
+        const q = encodeURIComponent("*" + termo.replace(/[,()*]/g, "") + "*");
+        const achados = await api(
+          "/rest/v1/itens_correcoes?select=codigo,descricao_produto,categoria" +
+          "&empresa=eq." + $("notaEmpresa").value +
+          "&or=(codigo.ilike." + q + ",descricao_produto.ilike." + q + ")" +
+          "&order=codigo.asc&limit=8");
+        if (!achados.length) { caixaSug.classList.add("hidden"); return; }
+        caixaSug.innerHTML = achados.map((a) =>
+          `<button type="button" class="sugestao" data-codigo="${esc(a.codigo)}"
+             data-descricao="${esc(a.descricao_produto || "")}"
+             data-grupo="${esc(a.categoria || "")}">
+             <strong>${esc(a.codigo)}</strong>
+             <span>${esc(a.descricao_produto || "")}</span></button>`).join("");
+        caixaSug.classList.remove("hidden");
+        caixaSug.querySelectorAll(".sugestao").forEach((b) =>
+          b.addEventListener("mousedown", (ev) => {
+            ev.preventDefault();
+            const codNota = linha.querySelector(".nota-item-codigo").value.trim();
+            if (codNota)
+              vinculosNota[codNota] = { ...(vinculosNota[codNota] || {}),
+                codigo_item: b.dataset.codigo, descricao: b.dataset.descricao,
+                grupo: b.dataset.grupo };
+            campoVinc.value = b.dataset.codigo + " — " + b.dataset.descricao;
+            caixaSug.classList.add("hidden");
+          }));
+      } catch { caixaSug.classList.add("hidden"); }
+    }, 300);
+  });
+  campoVinc.addEventListener("blur", () =>
+    setTimeout(() => caixaSug.classList.add("hidden"), 200));
+  campoVinc.addEventListener("change", async (e) => {
     const codNota = linha.querySelector(".nota-item-codigo").value.trim();
     const digitado = e.target.value.trim().split("—")[0].trim();
     if (!digitado) {
