@@ -675,6 +675,9 @@
     border-radius:0!important;background:transparent!important;box-shadow:none!important}
   .nota-item-vinculado{background:#eef6ff!important}
 
+
+  .itens-grupo th,.itens-grupo td{padding:6px 8px !important;font-size:13px}
+  .itens-grupo{width:100%}
   #btnOcultarMenu{position:fixed;left:246px;top:14px;z-index:90;width:38px;height:38px;
     border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;
     font-size:17px;line-height:1;box-shadow:0 2px 10px rgba(13,47,102,.14)}
@@ -683,6 +686,35 @@
   body.menu-oculto #btnOcultarMenu{left:14px}
   .abas-principais{transition:transform .25s}
   @media (max-width:1500px){#btnOcultarMenu{display:none}}
+
+  /* tema azul corporativo refinado */
+  body{background:#eef2f8}
+  .abas-principais{background:linear-gradient(180deg,#081c3f,#0d2f66) !important}
+  .aba-principal.ativa{background:linear-gradient(120deg,#1d4ed8,#0891b2) !important;
+    box-shadow:0 6px 16px rgba(29,78,216,.35)}
+  header{background:linear-gradient(120deg,#0b2149,#123a7a) !important}
+  .card{border:1px solid #dbe5f3 !important;border-radius:18px !important;
+    box-shadow:0 4px 18px rgba(13,47,102,.07) !important}
+  .btn-buscar{background:linear-gradient(120deg,#1d4ed8,#0891b2) !important;border:0 !important}
+  .itens-grupo thead th{background:#0d2f66 !important;color:#fff !important}
+  .itens-grupo tbody tr:hover{background:#eaf1fd !important}
+  .field:focus{border-color:#2563eb !important;box-shadow:0 0 0 3px rgba(37,99,235,.16) !important;outline:none}
+  /* tamanhos como estavam antes do tema (só tela cheia; janela menor mantém menu embaixo) */
+  @media (min-width:1501px){
+    .abas-principais{width:210px !important;padding:78px 12px 16px !important}
+    .conteudo,header,footer{margin-left:210px}
+    body.menu-oculto .conteudo,body.menu-oculto header,body.menu-oculto footer{margin-left:0 !important}
+    #btnOcultarMenu{left:218px}
+    .aba-principal{font-size:14px !important;padding:10px 12px !important}
+    .sub-aba{font-size:13px !important;padding:8px 10px !important}
+    main{padding:16px 20px 36px !important}
+  }
+  .card{padding:18px !important}
+  .inicio-num strong{font-size:28px !important}
+  @media (max-width:1500px){
+    .conteudo,header,footer{margin-left:0 !important}
+    main{padding:14px 12px 116px !important}
+  }
 </style>
 </head>
 <body>
