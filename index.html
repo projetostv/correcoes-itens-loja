@@ -2374,11 +2374,19 @@ async function carregarCadastros() {
     for (const v of vinculos)
       contagemItensCadastro[v.cadastro_id] = (contagemItensCadastro[v.cadastro_id] || 0) + 1;
     try {
-      const arquivos = await api("/rest/v1/cadastro_arquivos" +
-        "?select=cadastro_id,nome&order=criado_em.desc&limit=5000");
+      let arquivos;
+      try {
+        arquivos = await api("/rest/v1/cadastro_arquivos" +
+          "?select=cadastro_id,nome,tipo&order=criado_em.desc&limit=5000");
+      } catch (e) {
+        arquivos = await api("/rest/v1/cadastro_arquivos" +
+          "?select=cadastro_id,nome&order=criado_em.desc&limit=5000");
+      }
       anexosCadastro = {};
-      for (const a of arquivos)
+      for (const a of arquivos) {
+        if (a.tipo === "cadastrada") continue;
         (anexosCadastro[a.cadastro_id] ||= []).push(a.nome);
+      }
     } catch (e) { anexosCadastro = {}; }
     const preencher = (id, valores) => {
       $(id).innerHTML = [...new Set(valores.filter(Boolean))].sort()
@@ -2587,11 +2595,6 @@ function renderizarCadastroDetalhe() {
 
     ${c.id ? `
     <aside class="guia-importacoes">
-    <div class="correcao">
-      <h3>Observações do comprador</h3>
-      <div id="areaObsComprador"><p class="hint">Carregando...</p></div>
-    </div>
-
     <div class="correcao">
       <h3>Ficha cadastrada (montada por nós)</h3>
       <p>Anexe aqui a ficha pronta, já com o nosso número. É essa que o
@@ -3301,7 +3304,7 @@ async function salvarComprador() {
   } finally { $("btnSalvarComprador").disabled = false; }
 }
 
-let arquivosCadastro = [];
+let arquivosCadastro = [], semColunaTipo = false;
 async function carregarObsComprador() {
   const area = $("areaObsComprador");
   if (!area || !cadastroAberto?.id) return;
@@ -3315,11 +3318,21 @@ async function carregarObsComprador() {
   } catch { area.innerHTML = '<p class="hint">Observações indisponíveis (rode o SQL).</p>'; }
 }
 async function carregarArquivosCadastro() {
-  carregarObsComprador();
   try {
-    arquivosCadastro = await api("/rest/v1/cadastro_arquivos" +
-      "?select=id,nome,mime,tamanho,criado_em,tipo&cadastro_id=eq." + cadastroAberto.id +
-      "&order=criado_em.desc&limit=100");
+    semColunaTipo = false;
+    try {
+      arquivosCadastro = await api("/rest/v1/cadastro_arquivos" +
+        "?select=id,nome,mime,tamanho,criado_em,tipo&cadastro_id=eq." + cadastroAberto.id +
+        "&order=criado_em.desc&limit=100");
+    } catch (e) {
+      semColunaTipo = true;
+      arquivosCadastro = await api("/rest/v1/cadastro_arquivos" +
+        "?select=id,nome,mime,tamanho,criado_em&cadastro_id=eq." + cadastroAberto.id +
+        "&order=criado_em.desc&limit=100");
+      const areaCad = $("areaFichaCadastrada");
+      if (areaCad) areaCad.innerHTML =
+        '<p class="hint">Rode o SQL da ficha cadastrada no Supabase pra liberar esta caixa.</p>';
+    }
     renderizarArquivosCadastro();
   } catch (e) {
     $("areaArquivosCadastro").innerHTML =
@@ -3329,7 +3342,7 @@ async function carregarArquivosCadastro() {
 function renderizarArquivosCadastro() {
   const cadastradas = arquivosCadastro.filter((a) => a.tipo === "cadastrada");
   const areaCad = $("areaFichaCadastrada");
-  if (areaCad) areaCad.innerHTML = cadastradas.length ? cadastradas.map((a) => `
+  if (areaCad && !semColunaTipo) areaCad.innerHTML = cadastradas.length ? cadastradas.map((a) => `
     <div class="arquivo-linha">
       <span class="nome">${esc(a.nome)}</span>
       <span class="info">${(Number(a.tamanho) / 1024).toFixed(0)} KB ·
@@ -3422,14 +3435,25 @@ async function salvarArquivoCadastro(tipo = "recebida") {
     let bin = "";
     for (let i = 0; i < buf.length; i += 32768)
       bin += String.fromCharCode(...buf.subarray(i, i + 32768));
-    await api("/rest/v1/cadastro_arquivos", {
-      method: "POST", headers: { "Prefer": "return=minimal" },
-      body: JSON.stringify({
-        cadastro_id: cadastroAberto.id, nome: arquivo.name,
-        mime: arquivo.type || "application/octet-stream",
-        tamanho: arquivo.size, conteudo_base64: btoa(bin), tipo
-      })
-    });
+    const corpoArquivo = {
+      cadastro_id: cadastroAberto.id, nome: arquivo.name,
+      mime: arquivo.type || "application/octet-stream",
+      tamanho: arquivo.size, conteudo_base64: btoa(bin), tipo
+    };
+    try {
+      await api("/rest/v1/cadastro_arquivos", {
+        method: "POST", headers: { "Prefer": "return=minimal" },
+        body: JSON.stringify(corpoArquivo)
+      });
+    } catch (e) {
+      if (ehCadastrada) throw new Error(
+        "rode primeiro o SQL da ficha cadastrada no Supabase");
+      delete corpoArquivo.tipo;
+      await api("/rest/v1/cadastro_arquivos", {
+        method: "POST", headers: { "Prefer": "return=minimal" },
+        body: JSON.stringify(corpoArquivo)
+      });
+    }
     inp.value = "";
     mostrarMsg(msg, ehCadastrada
       ? "Ficha cadastrada anexada — já está disponível pro comprador baixar."
