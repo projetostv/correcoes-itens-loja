@@ -2593,6 +2593,19 @@ function renderizarCadastroDetalhe() {
     </div>
 
     <div class="correcao">
+      <h3>Ficha cadastrada (montada por nós)</h3>
+      <p>Anexe aqui a ficha pronta, já com o nosso número. É essa que o
+         comprador baixa na coluna FICHA CADASTRADA do acompanhamento.</p>
+      <div class="imp-linha">
+        <input type="file" id="inpFichaCadastrada"
+               accept=".xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg,.webp">
+        <button class="btn-buscar" id="btnSalvarFichaCadastrada" type="button">Anexar ficha cadastrada</button>
+      </div>
+      <div id="fichaCadastradaMsg"></div>
+      <div id="areaFichaCadastrada"><p class="hint">Carregando...</p></div>
+    </div>
+
+    <div class="correcao">
       <h3>Ficha recebida do comprador</h3>
       <p>Salve aqui a ficha do jeito que ela chegou — bagunçada mesmo, do e-mail.
          Ela fica guardada neste cadastro pra você baixar e ajeitar depois,
@@ -2674,6 +2687,8 @@ function renderizarCadastroDetalhe() {
   $("btnExcluirCadastro")?.addEventListener("click", excluirCadastro);
   $("btnPreviaFicha")?.addEventListener("click", conferirFicha);
   $("btnSalvarArquivo")?.addEventListener("click", salvarArquivoCadastro);
+  $("btnSalvarFichaCadastrada")?.addEventListener("click",
+    () => salvarArquivoCadastro("cadastrada"));
   ligarArrastar($("inpArquivoRecebido"), "inpArquivoRecebido", salvarArquivoCadastro);
   if (c.id) carregarArquivosCadastro();
   ligarArrastar($("inpFicha"), "inpFicha", conferirFicha);
@@ -3303,7 +3318,7 @@ async function carregarArquivosCadastro() {
   carregarObsComprador();
   try {
     arquivosCadastro = await api("/rest/v1/cadastro_arquivos" +
-      "?select=id,nome,mime,tamanho,criado_em&cadastro_id=eq." + cadastroAberto.id +
+      "?select=id,nome,mime,tamanho,criado_em,tipo&cadastro_id=eq." + cadastroAberto.id +
       "&order=criado_em.desc&limit=100");
     renderizarArquivosCadastro();
   } catch (e) {
@@ -3312,12 +3327,25 @@ async function carregarArquivosCadastro() {
   }
 }
 function renderizarArquivosCadastro() {
-  if (!arquivosCadastro.length) {
+  const cadastradas = arquivosCadastro.filter((a) => a.tipo === "cadastrada");
+  const areaCad = $("areaFichaCadastrada");
+  if (areaCad) areaCad.innerHTML = cadastradas.length ? cadastradas.map((a) => `
+    <div class="arquivo-linha">
+      <span class="nome">${esc(a.nome)}</span>
+      <span class="info">${(Number(a.tamanho) / 1024).toFixed(0)} KB ·
+        anexada em ${esc(new Date(a.criado_em).toLocaleString("pt-BR"))}</span>
+      <button class="btn-secundario" type="button" data-baixar-arquivo="${a.id}">Baixar</button>
+      <button class="btn-perigo" type="button" data-excluir-arquivo="${a.id}">Excluir</button>
+    </div>`).join("")
+    : '<p class="hint">Nenhuma ficha cadastrada anexada ainda — o comprador ainda não tem o que baixar.</p>';
+  const recebidas = arquivosCadastro.filter((a) => a.tipo !== "cadastrada");
+  if (!recebidas.length) {
     $("areaArquivosCadastro").innerHTML =
       '<p class="hint">Nenhuma ficha salva neste cadastro ainda.</p>';
+    ligarBotoesArquivos();
     return;
   }
-  $("areaArquivosCadastro").innerHTML = arquivosCadastro.map((a) => `
+  $("areaArquivosCadastro").innerHTML = recebidas.map((a) => `
     <div class="arquivo-linha">
       <span class="nome">${esc(a.nome)}</span>
       <span class="info">${(Number(a.tamanho) / 1024).toFixed(0)} KB ·
@@ -3326,6 +3354,9 @@ function renderizarArquivosCadastro() {
       <button class="btn-secundario" type="button" data-ia-arquivo="${a.id}">Organizar com IA</button>
       <button class="btn-perigo" type="button" data-excluir-arquivo="${a.id}">Excluir</button>
     </div>`).join("");
+  ligarBotoesArquivos();
+}
+function ligarBotoesArquivos() {
   document.querySelectorAll("[data-baixar-arquivo]").forEach((btn) =>
     btn.addEventListener("click", () => baixarArquivoCadastro(Number(btn.dataset.baixarArquivo))));
   document.querySelectorAll("[data-ia-arquivo]").forEach((btn) =>
@@ -3374,14 +3405,18 @@ async function excluirArquivoCadastro(id) {
     carregarCadastros();
   } catch (e) { mostrarMsg($("arquivoMsg"), "Erro: " + e.message, "erro"); }
 }
-async function salvarArquivoCadastro() {
-  const arquivo = $("inpArquivoRecebido").files[0];
-  if (!arquivo) return mostrarMsg($("arquivoMsg"),
-    "Escolha ou arraste a ficha que o comprador mandou.", "aviso");
-  if (arquivo.size > 8 * 1024 * 1024) return mostrarMsg($("arquivoMsg"),
+async function salvarArquivoCadastro(tipo = "recebida") {
+  const ehCadastrada = tipo === "cadastrada";
+  const inp = $(ehCadastrada ? "inpFichaCadastrada" : "inpArquivoRecebido");
+  const msg = $(ehCadastrada ? "fichaCadastradaMsg" : "arquivoMsg");
+  const arquivo = inp.files[0];
+  if (!arquivo) return mostrarMsg(msg,
+    ehCadastrada ? "Escolha a ficha cadastrada montada por nós."
+                 : "Escolha ou arraste a ficha que o comprador mandou.", "aviso");
+  if (arquivo.size > 8 * 1024 * 1024) return mostrarMsg(msg,
     "Arquivo muito grande pra guardar aqui (máximo 8 MB).", "aviso");
   $("btnSalvarArquivo").disabled = true;
-  mostrarMsg($("arquivoMsg"), "Salvando a ficha neste cadastro...", "ok");
+  mostrarMsg(msg, "Salvando a ficha neste cadastro...", "ok");
   try {
     const buf = new Uint8Array(await arquivo.arrayBuffer());
     let bin = "";
@@ -3392,15 +3427,17 @@ async function salvarArquivoCadastro() {
       body: JSON.stringify({
         cadastro_id: cadastroAberto.id, nome: arquivo.name,
         mime: arquivo.type || "application/octet-stream",
-        tamanho: arquivo.size, conteudo_base64: btoa(bin)
+        tamanho: arquivo.size, conteudo_base64: btoa(bin), tipo
       })
     });
-    $("inpArquivoRecebido").value = "";
-    mostrarMsg($("arquivoMsg"), "Ficha salva neste cadastro.", "ok");
+    inp.value = "";
+    mostrarMsg(msg, ehCadastrada
+      ? "Ficha cadastrada anexada — já está disponível pro comprador baixar."
+      : "Ficha salva neste cadastro.", "ok");
     carregarArquivosCadastro();
     carregarCadastros();
   } catch (e) {
-    mostrarMsg($("arquivoMsg"), "Erro ao salvar: " + e.message, "erro");
+    mostrarMsg(msg, "Erro ao salvar: " + e.message, "erro");
   } finally { $("btnSalvarArquivo").disabled = false; }
 }
 
