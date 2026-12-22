@@ -98,7 +98,7 @@
     <div class="card"><div class="tabela-wrap"><table>
       <thead><tr><th>Solicitado</th><th>Empresa</th><th>Fornecedor</th><th>Comprador</th>
       <th>Qtd.</th><th>Responsável</th><th>Status</th><th>Conclusão</th>
-      <th>Arquivo do comprador</th><th>Observação</th></tr></thead>
+      <th>Arquivo do comprador</th><th>FICHA CADASTRADA</th><th>Observação</th></tr></thead>
       <tbody id="corpo"></tbody>
     </table></div></div>
   </section>
@@ -232,32 +232,31 @@ function renderizar() {
         font-weight:500;font-size:12px;text-decoration:underline">Anexar ficha
         <input type="file" class="anexar-ficha" data-id="${c.id}"
           accept=".xlsx,.xls,.csv,.pdf,image/*" hidden></label></td>
-    <td>${esc(c.observacao || "")}
-      <span style="display:flex;gap:6px;margin-top:6px">
-        <input class="obs-comprador" data-id="${c.id}"
-          placeholder="Observação: ex. cadastrar nas lojas 6, 8, 10"
-          style="flex:1;padding:7px 10px;font-size:13px">
-        <button class="enviar-obs" data-id="${c.id}" type="button"
-          style="padding:7px 12px;border-radius:10px;border:1px solid #cfdcf5;
-          background:#fff;cursor:pointer;font-weight:500">Enviar</button>
-      </span></td></tr>`).join("") ||
-    '<tr><td colspan="10">Nenhum cadastro com esses filtros.</td></tr>';
-  document.querySelectorAll(".enviar-obs").forEach((b) =>
+    <td>${fichasCadastradas[c.id]?.total
+      ? `<button class="baixar-fichas" data-id="${c.id}" type="button"
+          style="padding:5px 12px;border-radius:10px;border:1px solid #cfdcf5;
+          background:#fff;cursor:pointer;font-weight:500;font-size:12px">Baixar</button>`
+      : '<span class="sem">—</span>'}</td>
+    <td>${esc(c.observacao || "")}</td></tr>`).join("") ||
+    '<tr><td colspan="11">Nenhum cadastro com esses filtros.</td></tr>';
+  document.querySelectorAll(".baixar-fichas").forEach((b) =>
     b.addEventListener("click", async () => {
-      const campo = document.querySelector(
-        '.obs-comprador[data-id="' + b.dataset.id + '"]');
-      const texto = campo.value.trim();
-      if (!texto) return alert("Escreva a observação primeiro.");
       try {
-        const r = await fetch(URL_BANCO + "/rest/v1/cadastro_observacoes", {
-          method: "POST",
-          headers: { apikey: CHAVE, "Content-Type": "application/json",
-            Prefer: "return=minimal" },
-          body: JSON.stringify({ cadastro_id: Number(b.dataset.id), texto }) });
-        if (!r.ok) throw new Error("Erro " + r.status);
-        campo.value = "";
-        alert("Observação enviada pra equipe!");
-      } catch (e) { alert("Não consegui enviar: " + e.message); }
+        const lista = await buscar("/rest/v1/cadastro_arquivos?select=nome,mime,conteudo_base64" +
+          "&tipo=eq.cadastrada&cadastro_id=eq." + b.dataset.id + "&order=criado_em.desc");
+        if (!lista.length) return alert("Nenhuma ficha neste cadastro ainda.");
+        for (const arq of lista) {
+          const bin = atob(arq.conteudo_base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([bytes],
+            { type: arq.mime || "application/octet-stream" }));
+          a.download = arq.nome || "ficha";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        }
+      } catch (e) { alert("Não consegui baixar: " + e.message); }
     }));
   document.querySelectorAll(".anexar-ficha").forEach((inp) =>
     inp.addEventListener("change", async () => {
