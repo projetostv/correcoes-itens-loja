@@ -98,7 +98,7 @@
     <div class="card"><div class="tabela-wrap"><table>
       <thead><tr><th>Solicitado</th><th>Empresa</th><th>Fornecedor</th><th>Comprador</th>
       <th>Qtd.</th><th>Responsável</th><th>Status</th><th>Conclusão</th>
-      <th>Arquivo do comprador</th><th>FICHA CADASTRADA</th><th>Observação</th></tr></thead>
+      <th>Arquivo do comprador</th><th>FICHA CADASTRADA</th></tr></thead>
       <tbody id="corpo"></tbody>
     </table></div></div>
   </section>
@@ -171,6 +171,10 @@ async function carregar() {
       const lista = await buscar("/rest/v1/cadastro_anexos_resumo?select=*&limit=5000");
       anexos = {}; for (const a of lista) anexos[a.cadastro_id] = a;
     } catch (e) { anexos = {}; }
+    try {
+      const lista = await buscar("/rest/v1/ficha_cadastrada_resumo?select=*&limit=5000");
+      fichasCadastradas = {}; for (const a of lista) fichasCadastradas[a.cadastro_id] = a;
+    } catch (e) { fichasCadastradas = {}; }
     meses = [...new Set(cadastros.flatMap((c) =>
       [c.data_conclusao, c.data_solicitada].filter(Boolean)
         .map((d) => String(d).slice(0,7))))].sort();
@@ -236,9 +240,8 @@ function renderizar() {
       ? `<button class="baixar-fichas" data-id="${c.id}" type="button"
           style="padding:5px 12px;border-radius:10px;border:1px solid #cfdcf5;
           background:#fff;cursor:pointer;font-weight:500;font-size:12px">Baixar</button>`
-      : '<span class="sem">—</span>'}</td>
-    <td>${esc(c.observacao || "")}</td></tr>`).join("") ||
-    '<tr><td colspan="11">Nenhum cadastro com esses filtros.</td></tr>';
+      : '<span class="sem">—</span>'}</td></tr>`).join("") ||
+    '<tr><td colspan="10">Nenhum cadastro com esses filtros.</td></tr>';
   document.querySelectorAll(".baixar-fichas").forEach((b) =>
     b.addEventListener("click", async () => {
       try {
