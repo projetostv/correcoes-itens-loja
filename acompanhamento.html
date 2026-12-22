@@ -146,7 +146,7 @@
 <script>
 const URL_BANCO = "https://rqpqghpyhfcsvzwyqkhz.supabase.co";
 const CHAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJxcHFnaHB5aGZjc3Z6d3lxa2h6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjA5NTEsImV4cCI6MjExMjk5Njk1MX0.8w592YrgtMBYkZgqR4kCRcovV59K_6JMFbBQKTqiuhc";
-let cadastros = [], notas = [], corrigidos = 0, anexos = {}, meses = [], mesAtual = "", empresaAtual = "GERAL";
+let cadastros = [], notas = [], corrigidos = 0, anexos = {}, fichasCadastradas = {}, meses = [], mesAtual = "", empresaAtual = "GERAL";
 const daEmpresa = (c) => empresaAtual === "GERAL" || !c.empresa ||
   c.empresa === empresaAtual || c.empresa === "NE/BO";
 const $ = (id) => document.getElementById(id);
@@ -213,7 +213,7 @@ function renderizar() {
         String(c.data_conclusao||"").slice(0,7) !== mes) return false;
     if (status && unificado(c.status) !== status) return false;
     if (comprador && !unificado(c.solicitante).includes(comprador)) return false;
-    if (busca && !unificado([c.fornecedor,c.solicitante,c.responsavel,c.observacao]
+    if (busca && !unificado([c.fornecedor,c.solicitante,c.responsavel]
       .join(" ")).includes(busca)) return false;
     return true;
   }).sort((a, b) => {
