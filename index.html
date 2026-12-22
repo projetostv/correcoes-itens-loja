@@ -674,6 +674,15 @@
     border:0!important;border-bottom:1px solid var(--line)!important;
     border-radius:0!important;background:transparent!important;box-shadow:none!important}
   .nota-item-vinculado{background:#eef6ff!important}
+
+  #btnOcultarMenu{position:fixed;left:246px;top:14px;z-index:90;width:38px;height:38px;
+    border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;
+    font-size:17px;line-height:1;box-shadow:0 2px 10px rgba(13,47,102,.14)}
+  body.menu-oculto .abas-principais{transform:translateX(-110%) !important}
+  body.menu-oculto .conteudo,body.menu-oculto header,body.menu-oculto footer{margin-left:0 !important}
+  body.menu-oculto #btnOcultarMenu{left:14px}
+  .abas-principais{transition:transform .25s}
+  @media (max-width:1500px){#btnOcultarMenu{display:none}}
 </style>
 </head>
 <body>
@@ -755,6 +764,7 @@
   <!-- ======== APP ======== -->
   <section id="telaApp" class="hidden">
    <div class="layout">
+    <button id="btnOcultarMenu" type="button" title="Ocultar/mostrar o menu">‹</button>
     <nav class="abas-principais">
       <p class="abas-titulo">Menu</p>
       <button class="aba-principal ativa" type="button" data-aba="inicio"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg> Página inicial</button>
@@ -4764,6 +4774,21 @@ let fornecedorGrupos = [];
 document.addEventListener("input", (e) => {
   if (e.target.id === "fltFornecedores") renderizarFornecedores();
 });
+document.addEventListener("click", (e) => {
+  if (e.target.id !== "btnOcultarMenu") return;
+  const oculto = document.body.classList.toggle("menu-oculto");
+  e.target.textContent = oculto ? "☰" : "‹";
+  try { localStorage.setItem("menuOculto", oculto ? "1" : ""); } catch {}
+});
+try {
+  if (localStorage.getItem("menuOculto") === "1") {
+    document.body.classList.add("menu-oculto");
+    document.addEventListener("DOMContentLoaded", () => {
+      const b = document.getElementById("btnOcultarMenu");
+      if (b) b.textContent = "☰";
+    });
+  }
+} catch {}
 document.addEventListener("DOMContentLoaded", () => {
   const dl = document.getElementById("listaFornecedoresNE");
   if (dl) dl.innerHTML = FORNECEDORES_NE
