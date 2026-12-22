@@ -827,7 +827,7 @@
 
       <div class="busca-linha">
         <input class="busca-input" id="inpBusca" type="text" inputmode="search"
-               placeholder="Ex.: código da NFe, código de barras, RND..." autocomplete="off">
+               placeholder="Ex.: código da NFe, código de barras, RND ou nome do item..." autocomplete="off">
         <button class="btn-buscar" id="btnBuscar" type="button">Buscar</button>
       </div>
 
@@ -881,7 +881,7 @@
             <label for="fltFornecedor">Fornecedor (NE)</label>
             <div class="autocomplete-wrap">
               <input class="field" id="fltFornecedor" type="text" autocomplete="off"
-                     placeholder="Código ou parte do nome, ex.: 436 ou AUMOVIO">
+                     placeholder="Código ou parte do nome, ex.: 436 ou AUMOVIO" list="listaFornecedoresNE">
             </div>
           </div>
           <div>
@@ -1081,6 +1081,9 @@
           <button class="btn-buscar" id="btnSalvarForn" type="button">Salvar relação</button>
         </div>
         <div id="fornMsg"></div>
+        <input class="field" id="fltFornecedores" type="text" autocomplete="off"
+          placeholder="🔍 Filtrar fornecedores: código, nome ou grupo..." list="listaFornecedoresNE"
+          style="width:100%;margin:4px 0 12px;padding:14px 16px;font-size:16px">
         <div id="areaFornecedores"></div>
       </div>
     </div>
@@ -1440,9 +1443,15 @@ async function buscar() {
 
     if (!termo) {
       encontrados = await consultarItens(filtros);
-    } else if (tipoBusca === "descricao") {
-      const q = encodeURIComponent("*" + limparTermoFiltro(termo) + "*");
-      encontrados = await consultarItens([`descricao_produto.ilike.${q}`, ...filtros]);
+    } else if (tipoBusca === "descricao" ||
+               (tipoBusca === "auto" && /[A-Za-zÀ-ÿ]{3,}/.test(termo) &&
+                !/\d{4,}/.test(termo))) {
+      const palavras = limparTermoFiltro(termo).split(/\s+/).filter(Boolean);
+      encontrados = await consultarItens([
+        ...palavras.map((pal) =>
+          "descricao_produto.ilike." + encodeURIComponent("*" + pal + "*")),
+        ...filtros]);
+      encontrados.forEach((i) => i._achouPor = ["nome/descrição"]);
     } else {
       const termoNorm = normalizar(termo);
       if (!termoNorm) {
@@ -1465,6 +1474,15 @@ async function buscar() {
       });
     }
 
+    if (!encontrados.length && termo && tipoBusca === "auto" &&
+        /[A-Za-zÀ-ÿ]{3,}/.test(termo)) {
+      const palavras = limparTermoFiltro(termo).split(/\s+/).filter(Boolean);
+      encontrados = await consultarItens([
+        ...palavras.map((pal) =>
+          "descricao_produto.ilike." + encodeURIComponent("*" + pal + "*")),
+        ...filtros]);
+      encontrados.forEach((i) => i._achouPor = ["nome/descrição"]);
+    }
     if (!encontrados.length && termo) {
       try {
         if (!notas.length) await carregarNotas();
@@ -3606,16 +3624,9 @@ async function carregarInicio() {
       .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
     const itensPendentes = pendentes
       .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
-    let itensCorrigidos = 0, totalNotas = 0, notasPendentes = 0;
-    try {
-      const c = await apiComTotal("/rest/v1/correcoes_itens?select=id&limit=1");
-      itensCorrigidos = c.total;
-    } catch { /* segue sem */ }
-    try {
-      if (!notas.length) await carregarNotas();
-      totalNotas = notas.length;
-      notasPendentes = notas.filter((n) => n.status !== "Resolvida").length;
-    } catch { /* segue sem */ }
+    const itensQueFalta = cadastros
+      .filter((c) => nomeUnificado(c.status) !== "CONCLUIDO")
+      .reduce((n, c) => n + (Number(c.quantidade) || 0), 0);
     $("inicioNumeros").innerHTML = `
       <button class="inicio-num ${pendentes.length ? "alerta" : ""}" type="button" data-ir="cadastros">
         <strong>${pendentes.length}</strong><span>cadastros pendentes · ${itensPendentes.toLocaleString("pt-BR")} itens pendentes${semResp ? " · " + semResp + " sem responsável" : ""}</span></button>
@@ -3625,10 +3636,8 @@ async function carregarInicio() {
         <strong>${concluidos}</strong><span>concluídos</span></button>
       <button class="inicio-num" type="button" data-ir="busca">
         <strong>155.968</strong><span>itens na base</span></button>
-      <button class="inicio-num" type="button" data-ir="importacao">
-        <strong>${itensCorrigidos.toLocaleString("pt-BR")}</strong><span>itens corrigidos</span></button>
-      <button class="inicio-num ${notasPendentes ? "alerta" : ""}" type="button" data-ir="notas">
-        <strong>${totalNotas}</strong><span>notas fiscais · ${notasPendentes} pendente(s)</span></button>`;
+      <button class="inicio-num ${itensQueFalta ? "alerta" : ""}" type="button" data-ir="cadastros">
+        <strong>${itensQueFalta.toLocaleString("pt-BR")}</strong><span>itens que falta cadastrar</span></button>`;
     document.querySelectorAll("#inicioNumeros [data-ir]").forEach((btn) =>
       btn.addEventListener("click", () => irParaAba(btn.dataset.ir)));
     const lista = [...pendentes].sort((a, b) =>
@@ -4750,7 +4759,16 @@ async function resolverNota() {
     }));
 }
 
+const FORNECEDORES_NE = ["100-GENERICO PRODUTOS SIMILARES", "104-INGRAX IND E COMERCIO DE GRAXAS SA", "106-MARELLI COFAP DO BRASIL LTDA", "108-HF SISTEMAS DE FREIO LTDA", "110-PETRONAS LUBRIFICANTES BRASIL SA", "111-DURAMETAL LTDA", "112-MARELLI COFAP DO BRASIL LTDA", "114-SABO IND E COM DE AUTOPECAS LTDA", "117-TMD FRICTION DO BRASIL SA", "118-NAKATA AUTOMOTIVA LTDA", "119-BASTOS JUNTAS IND AP LTDA", "120-ZEN PROODUTOS AUTOMOTIVOS SUL LTDA", "122-VETOR INDUSTRIA E COMERCIO DE AUTOMOTIVOS LTDA", "123-MAHLE METAL LEVE SA", "124-CINPAL CIA INDL PECAS PARA AUTOMOVEIS", "125-MODEFER INDUSTRIA DE AUTO PECAS LTDA", "126-ORBI QUIMICA SA", "127-HENKEL LTDA", "128-SOFAPE FABRICANTE DE FILTROS SA", "129-ELRINGKLINGER DO BRASIL LTDA", "130-SUSPENTECH IND COMP AUTOMOTIVOS LTDA", "135-METALURGICA RIGITEC LTDA", "136-VALEO SISTEMAS AUTOMOTIVOS LTDA", "137-UNIFAP IND METALURGICA LTDA", "138-EATON LTDA", "139-DATWYLER DO BRASIL LTDA", "140-IND E COM DE AUTO PECAS REI LTDA", "141-MODINE DO BRASIL SISTEMAS TERMICOS", "142-ZUCOLLO AUTO PARTS IND COM EXP IMP", "143-TIMKEN DO BRASIL COMER E IMPORTA LT", "145-AUTOLINEA AUTOPECAS", "146-SCHULZ SA", "147-FLANACAR COMERCIO DE AUTO PECAS LTDA", "148-SPAAL IND E COM LTDA", "149-SUSIN FRANCESCUTTI E CIA LTDA", "150-SCHULTZ E GOBEL LTDA", "151-SKF DO BRASIL LTDA", "152-METALURGICA FEY LTDA", "153-IRCAP DISTRIBUIDORA DE AUTOPECAS LTDA", "154-MANN HUMMEL BRASIL LTDA", "155-METALURGICA SCHADEK LTDA", "156-JOST BRASIL SISTEMAS AUTOMOTIVOS LTDA", "157-PARKER HANNIFIN IND E COMERCIO LTDA", "158-NDG COMPONENTES AUTOMOTIVOS LTDA", "159-TRW AUTOMOTIVE LTDA", "160-CONTITECH DO BRASIL LTDA", "163-GATES DO BRASIL IND COM LTDA", "1647-BR COMPANY IMPORTACAO E EXPORTACAO DE PECAS LTDA", "165-CERCENA SA INDUSTRIA METARLUGICA", "167-SCHAEFFLER BRASIL LTDA", "172-CENTRAFIX AUTO PECAS LTDA", "174-METALURGICA TUBA LTDA", "183-MOBENSANI IND E AUTOMOTIVA LTDA", "1924-GS SOLUCOES AUTOMOTIVA LTDA", "205-RSC COMERCIO DE PECAS PARA CAMINHOES LTDA", "206-UNIVERSAL AUTOMOTIVE SYSTEMS SA", "214-DESPHI AUTOMOTIVE SYSTEMS DO BRASIL", "219-BEZERRA - MATRIZ", "224-BELFRAN FREIOS E COMPONENTES LTDA", "227-VIEMAR INDUSTRIA E COMERCIO LTDA", "236-KAYRES INDE COM DE AUTO PECAS LTDA", "237-ROBERT BOSCH LIMITADA", "242-BUTUEM IND AUTO PECAS LTDA", "243-NITERRA DO BRASIL LTDA", "251-SACHS AUTOMOTIVE BRASIL LTDA", "259-MTE-THOMSON IND E COM LTDA", "268-FRAS-LE SA", "272-MASTER SISTEMAS AUTOMOTIVOS LTDA", "274-DANI CONDUTORES ELETRICOS LTDA", "278-EDANTI IND E COM PECAS P AUTOS LTDA", "280-TC AUTO TECNICA LTDA", "284-MONPAR INDE COMDE AUTO PECAS LTDA", "289-CECCARELLI INDUSTRIA DE AUTOPECAS LTDA", "290-MHT IND COM DE AUTOM LTDA", "293-GRAMOLA FUNDICAO LTDA", "296-VOBER INDUSTRIA E COMERCIO LTDA", "298-BCR IND E COM DE ARTEFATOS DE BOR", "314-ZEN SA INDUSTRIA METALURGICA", "322-HELLA DO BRASIL AUTOMOTIVE LTDA", "323-CORCERAMA COMERCIO DE AUTOPECAS LTDA", "328-SGARIONI IND E COM DE PECAS AUTOMOT", "329-CONTINENTAL INDE COMERCIO DE PECAS", "347-ZF DO BRASIL LTDA", "348-GUARNITEX INDUST E COM PAPEIS ESP L", "350-LNG IMPORTACAO E EXPORTACAO DE AUTO PECAS LTDA", "351-RETIN INDUSTRIA E COMERCIO LTDA", "361-BORGWARNER INDUSTRIA E COM BRASIL", "364-DAISAN PRODUTOS INDUSTRIAS LTDA", "366-MG FREIOS IND E COMER DE AUTO PSS L", "378-AMS EMPRESA DE COMPONENTES ELTRICO", "381-MRF COMERCIO DE PECAS AUTOMOTIVAS EIRELI - EPP", "383-RESERPLASTIC IND E COM DE AUTO PECA", "396-ABR INDUSTRIA E COMER DE AUTO PECAS", "411-BZM INDUSTRIA E COMERCIO DE AUTO PECAS LTDA", "412-WEGA MOTORS LTDA", "413-UNIVERSAL AUTOMOTIVE SYSTEMAS SA", "422-PARTIUM COMERCIAL E INDUSTRIAL DE AUTOPECAS EIRELI", "425-REVIAM INDUSTRIA E COMERCIO DE AUTOPECAS LTDA", "426-FLAUS E TOTA IND E COMERCIO DE PECAS AUTOMOTIVAS LTDA", "432-WD-40 COMPANY BRASIL LTDA", "435-BZ AUTOMOTIVE LTDA", "436-AUMOVIO AUTOMOTIVE SPARE PARTS INDUSTRY AND TRADE LTDA", "437-GLOBO IND E COM DE PECAS LTDA", "438-HDS MECPAR INDUSTRIA E COMERCIO LTDA", "452-SNAP-ON DO BRASIL COM E IND LTDA", "453-SAMPEL INDE COMDE PECAS AUTOM LTDA", "455-TOTALFLUX INDUSTRIA DE PRODUTOS QUIMICOS LTDA", "458-VIRTUAL PLASTICOS LTDA - EPP", "460-CIPEC INDUSTRIAL DE AUTOPECAS LTDA", "463-CSP DISTRIBUIDORA DE PECAS AUTOMOTIVAS LTDA", "464-BFX BORRACHAS AUTOMOTIVAS EIRELI", "476-WONKRU DO BRASIL SISTEMAS AUTOMOTIVOS LTDA", "480-BRASFIT INDUSTRIA E COMERCIO LTDA", "488-JAMAICA INDUSTRIA DE ARTEFATOS DE BORRACHA LTDA", "512-SAO MIGUEL IND E COMERCIO DE AGUA DESMINERALIZADA LTDA", "515-FLUID SYSTEM DO BRASIL SA", "519-BASTON INDUSTRIA DE AEROSSOIS LTDA", "533-BRAKEPARTS IND COM IMP EXP LTDA", "535-3-RHO INTERRUPTORES AUTOMOTIVOS LTDA", "537-ECKISIL FREIOS SISTEMAS AUTOMOTIVOS LTDA", "538-PERETTI AUTOMOTIVE LTDA", "547-BRILHANTE ALIANCA IMPORT E EXPORT DE AUTO PECAS EIRELI", "556-ZM SA", "557-FREIOS FARJ IND E COM LTDA", "566-ARCA IND COM IMPEXP RETENTORES LTDA", "580-MF COMERCIO E INDUSTRIA DE MANGUEIRAS E ARTEFATOS DE BORRACHA LTDA", "581-DAYCO POWER TRANSMISSION LTDA", "583-ALKA3 INDUSTRIA DE AUTOPECAS LTDA", "585-DELPHI DIESEL SYSTEMS DO BRASIL LTDA", "597-OSPINA IND DE AUTO PECAS LTDA", "598-METALURGICA RIOSULENSE SA", "624-TK INDUSTRIA METALURGICA LTDA", "625-CLASSE A COMERCIO IMPORT E ESPORT L", "626-COMERCIAL GRANT IMP E EXP PECAS AUT", "628-AJUSA DO BRASIL LTDA", "629-INDUSTRIA METALURGICA FRUM LTDA", "631-MANDO MACHINERY DIST DE AUTO PECAS", "632-T-PARTS COML E IMP DE AUTO PECAS LTDA", "634-FLEX COMERCIO DE PECAS AUTOMOTIVAS", "636-MODEFER IND DE AUTO PECAS LTDA", "637-CASTERTECH FUNDICAO E TECNOLOGIA LTDA", "638-BOX 70 COMERCIO E DISTRIBUICAO DE A", "640-JOANA DE CARVALHO E CIA LTDA", "641-SELMA LOPES TORRES-ME", "642-MCG TRANSPORTES LTDA", "643-DISROL-DISTDE ROLAMLTDA", "645-ROCHESTER DISTRIBUIDORA DE AUTO PEC", "646-DISANA-DISTDE AUTO PCSNACIONAL LT", "648-AMAPA DO SUL SA INDUS DA BORRACHA", "649-JOAO ALVES DUTRA", "650-S INDUSTRIAL- SYL", "652-SCKAL GROUP DO MERCOSUL IMP E EXP", "653-INDMETALURGICA ALLI LTDA - IMA", "655-EXCIL COMERCIO E INDUSTRIA LTDA", "657-ELUMA SA INDE COM", "659-MP BRONZE RP IND W COM LTDA", "662-AUTO PECAS CABRAL LTDA", "663-TC INDUSTRIA E COMERCIO DE PCS LTDA", "664-GATES DO BRASIL IND E COM LTDA", "665-METALURGICA DS LTDA", "667-RICAQUIMICA IND COM PROD QUIMICOS L", "671-INDUSTRIA MECANICA AUTOMLTDA", "674-ORBI QUIMICA S A", "676-ANROI-INDE COMLTDA", "677-UETA INDE COMDE APARELHOS ELETRON", "678-TOTA INDE COMDE AUTO PCSLTDA", "679-BRASRODA INDE COMLTDA", "680-BORLEM SA EMPREENDSINDUSTRIAIS", "681-TARANTO COMERCIAL IMP E EXP LTDA", "682-MOTOPECAS TRANSMISSOES SA", "685-ROBERTO BUTSCH IND COM DE AUTO PCS", "687-S INDUSTRIAL AUTOMOTIVO COM DE PECS", "688-AMP INDE COMDE PECAS AUTOMOTIVAS", "689-DUROLINE SA", "690-PG IMPORTACAO EXPORTACAO E COM DE PECAS LTDA", "691-SUN SIMON COMERCIO IMPORTACAO E EXP", "692-TARANTO C IMPORTADORA E E LTDA", "693-OHM MEDIDORES AUTOMOTIVOS LTDA", "694-DF DISTRIBUIDORA DE AUTOPECAS LTDA", "695-FABRICA BOECHAT LTDA", "697-JOSE MAIRTO PEIXOTO- ME", "698-SILVANA CARNEIRO DO NASCIMENTO", "699-F & A COMERCIO DE AUTO PECAS LTDA", "700-AUTO PECAS SAO FRANCISCO", "701-BIRKSON INTERNATIONAL LTDA", "702-MR IND E COM DE AUTO PCS E ACES L", "703-AUTOPARTS MOLAS LTDA ME", "704-VETORE INDUSTRIA E COMERCIO DE AUTOPECAS", "707-PALENSKE  CIA LTDA", "710-DORCIDIO SCHIAVETTO  FILHO LTDA", "711-FREUDENBERG -NOK COMPONENTES BRASIL", "714-FUNDERG HIPPER FREIOS LTDA", "715-BR LIGHT COMER EXPORT E IMPORT DE L", "718-REI AUTOPARTS IND E COM SA", "719-BACURITY COME IMP E EXP LTDA", "720-MECABRAZIL INDUSTRIA DE PECAS AUTOM", "721-REUTER ESTEVES", "722-STARKE AUTOMOTIVE LTDA", "723-SEW DISTRIBUIDORA DE AUTOPECAS", "725-ASTRO TECNOLOGIA INDUSTRIA E COMERCIO LTDA", "726-MIRADOR IMPORTACAO E EXPORTACAO LTDA", "729-EBR EMPRESSA BRASILEIRA DE REMANUFA", "730-AMERICA INTERNACIONAL PECAS AUTO", "731-NAVESA CAMINHOES E ONIBUS LTDA", "733-MECANICA INDUSTRIA CENTRO LTDA", "735-SB PARTS AUTOMOTIVAS EIRELI ME", "736-DEVIGILI  VARITY COMIMP E EXPOR", "737-RBB INDUSTRIA E COMERCIO DE AUTO PE", "738-J ALVES E OLIVEIRA LTDA", "739-LUPORINI DISTRIBUIDORA DE AUTOPECAS LTDA", "740-INCODIESEL IND E COM DE PECAS PARA DIESEL LTDA", "741-BOLIVAR COMERCIO DE PECAS LTDA ME", "743-BOWDEN AUTOMOTIVA LTDA", "745-TRICOLATINOAMERICANA DO BRASIL LTDA", "746-ALPER ENERGIA SA", "747-PREMIER BOBINAS DE CAMPO EIRELLI-ME", "750-AUTOMOTIVE CEMAK IND E COM DE PECAS LTDA", "754-CVN COM IMP EXP DIST DE PCS AUT LTDA", "756-IPE QUIMICA IND E COM E IMPORTACAO DE PROD QUIMICOS LTDA", "759-SCHAEFFLER BRASIL LTDA - INA", "763-147 AUTO PECAS DELIVERY LTDA", "764-MARINGA SOLDAS SA", "766-ITACORDA IND E COM DE CORDAS LTDA", "767-MERITOR DO BRASIL SISTEMAS AUTOMOTIVOS LTDA", "768-PILOTO AUTO PECAS LTDA", "769-GARMA INDUSTRIA E COMERCIO DE AUTO", "771-G P DOS SANTOS AUTO PECAS", "772-LUPORINI DISTRIBUIDORA DE AUTOPECAS", "773-THERMOVAL INDUSTRIA DE VALVULAS LTDA", "774-MAXI AUTOMOTIVA INDUSTRIA E COMERCI", "775-INDUSTRIA VALPEC DE AP LTDA", "777-VALPEC THERMOCAST IND DE MOLDES E P", "778-AUTO IMPACT COMERCIAL LTDA EPP", "781-LUBMILHAS IND E COM DE PROD AUTOMOTIVOS LTDA", "783-PG IMPORTACAO EXPORTACAO E COMERCIO DE PECAS", "784-JP JUNTAS AUTOMOTIVAS LTDA", "785-MAROLA SERVICOS E COMERCIO DE PNEUS", "786-KASHIMA COM IMP E EXPORT DE AUTOPEC", "787-BERTACHINI IND E COM DE AUTO PCS", "792-STARBRAX TECNOLOGIA AUTOMOTIVA LTDA", "794-FEDERAL COMPONENTES AUTOMOTIVOS LTD", "795-RADNAQ PROD AUTOMOTIVOS LTDA", "796-YPETRO DISTRIBUIDORA DE COMBUSTIVEI", "797-PETROLEO E LUBRIFICANTES DO NORDESTE", "799-CPX DISTRIBUIDORA S A", "802-IMPORTWAY COM IMPORTACAO E EXPORTACAO LTDA", "803-WILLTEC IND E COMERC LTDA", "804-UNIVERSAL AUTOMOTIVE SYSTEMS LTDA", "807-FRANCISCO ANTONIO GONCALVES DE SOUS", "808-SKF INDUSTRIAL BRASIL LTDA", "809-ISAPA IMPORTACAO E COMERCIO LTDA", "810-MAXAUTO INDUSTRIA DE PECAS AUTOMOTIVAS LTDA", "811-GERAL PARTS COMERCIO DE PECAS E ABRASIVOS LTDA", "812-GRAZZIMETAL INDUSTRIA E COMERCIO DE AUTO PECAS LTDA", "813-WLT IMPORTACAO E EXPORTACAO DE PRODUTOS DIVERSOS LTDA", "815-IKO PECAS E COMPONENTES AUTOMOTIVOS LTDA", "816-TBC AUTO PECAS LTDA", "817-ZM INDUSTRIA E COMERCIO DE AUTO PECAS LTDA", "818-CWB - IMPORTADORA LTDA", "819-RADQUIM PRODUTOS AUTOMOTIVOS LTDA", "820-AGROSTAHL SA INDUSTRIA E COMERCIO", "822-LEAO DAS TINTAS LTDA", "827-SILLEO SERVICOS LTDA", "892-POLO COMERCIO INTERNACIONAL LTDA", "894-APOLO COMERCIO DE PECAS LTDA EPP", "895-MADU INDUSTRIA DE AUTO PECAS LTDA", "896-PARANAPANEMA S/A", "897-COPPERAF MATERIA PRIMA LTDA", "898-USIQUIMICA DO BRASIL LTDA", "899-LUCIMARA APARECIDA SACON", "900-MASTER SISTEMAS AUTOMOTIVOS LTDA", "901-COSER IND METALURGICA LTDA", "902-MASTER SISTEMA AUTOMOTIVOS LTDA", "903-PRAROL - ROLAMENTOS E PCS. LTDA", "904-FRAS-LE S.A", "908-ANDERSON ALVES", "911-IPAB.IND.PAUL.DE ARTEFATOS DE BORR.", "912-GILVANI BANDEIRA MOREIRA", "913-P ROBERTO DE OLIVEIRA SILVA", "915-AURORA INDUSTRIA LTDA"];
 let fornecedorGrupos = [];
+document.addEventListener("input", (e) => {
+  if (e.target.id === "fltFornecedores") renderizarFornecedores();
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const dl = document.getElementById("listaFornecedoresNE");
+  if (dl) dl.innerHTML = FORNECEDORES_NE
+    .map((f) => `<option value="${f.replace(/"/g, "&quot;")}"></option>`).join("");
+});
 async function carregarFornecedores() {
   if (!$("listaGruposForn")) {
     const dl = document.createElement("datalist");
@@ -4784,10 +4802,17 @@ async function carregarFornecedores() {
         body: JSON.stringify({ codigo }) }).catch(() => {});
     }
   }
-  $("areaFornecedores").innerHTML = fornecedorGrupos.length
-    ? `<div class="tabela-wrap"><table class="itens-grupo"><thead><tr>
+  renderizarFornecedores();
+}
+function renderizarFornecedores() {
+  const termo = nomeUnificado($("fltFornecedores")?.value || "");
+  const lista = fornecedorGrupos.filter((f) => !termo ||
+    nomeUnificado([f.codigo, f.fornecedor, f.grupo].join(" ")).includes(termo));
+  $("areaFornecedores").innerHTML = lista.length
+    ? `<p class="hint">${lista.length} de ${fornecedorGrupos.length} relação(ões)</p>
+       <div class="tabela-wrap"><table class="itens-grupo"><thead><tr>
        <th>Código do fornecedor</th><th>Nome</th><th>Grupo</th><th></th></tr></thead><tbody>` +
-      fornecedorGrupos.map((f) => `<tr>
+      lista.map((f) => `<tr>
         <td><strong>${esc(f.codigo || "")}</strong></td>
         <td>${esc(f.fornecedor || "")}</td><td><strong>${esc(f.grupo)}</strong></td>
         <td><button class="btn-secundario editar-forn" type="button"
@@ -4795,7 +4820,7 @@ async function carregarFornecedores() {
         <button class="btn-secundario excluir-forn" type="button"
           data-id="${f.id}">Excluir</button></td></tr>`).join("") +
       "</tbody></table></div>"
-    : '<p class="hint">Nenhum fornecedor relacionado ainda.</p>';
+    : '<p class="hint">Nenhum fornecedor com esse filtro.</p>';
   $("areaFornecedores").querySelectorAll(".editar-forn").forEach((b) =>
     b.addEventListener("click", async () => {
       const atual = fornecedorGrupos.find((f) => String(f.id) === b.dataset.id);
@@ -5040,5 +5065,6 @@ $("btnPreviaImp").addEventListener("click", conferirImportacao);
 
 restaurarSessao();
 </script>
+<datalist id="listaFornecedoresNE"></datalist>
 </body>
 </html>
