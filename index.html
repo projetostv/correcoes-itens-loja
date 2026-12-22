@@ -878,6 +878,13 @@
             </div>
           </div>
           <div>
+            <label for="fltFornecedor">Fornecedor (NE)</label>
+            <div class="autocomplete-wrap">
+              <input class="field" id="fltFornecedor" type="text" autocomplete="off"
+                     placeholder="Código ou parte do nome, ex.: 436 ou AUMOVIO">
+            </div>
+          </div>
+          <div>
             <label for="fltLoja">Loja</label>
             <select class="field" id="fltLoja">
               <option value="">Todas</option>
@@ -1398,6 +1405,9 @@ function condicoesFiltros() {
   if (linha) condicoes.push(condicaoLista("linha", linha, LINHAS));
   const segmento = limparTermoFiltro($("fltSegmento").value);
   if (segmento) condicoes.push(condicaoLista("segmento", segmento, SEGMENTOS));
+  const fornecedor = limparTermoFiltro($("fltFornecedor").value);
+  if (fornecedor) condicoes.push("fornecedor.ilike." +
+    encodeURIComponent("*" + fornecedor + "*"));
   const loja = $("fltLoja").value;
   if (loja) condicoes.push("loja.eq." + encodeURIComponent(loja));
   return condicoes;
@@ -1408,6 +1418,8 @@ function filtrosAtivosTexto() {
   if ($("fltGrupo").value.trim()) partes.push("grupo “" + $("fltGrupo").value.trim() + "”");
   if ($("fltLinha").value.trim()) partes.push("linha “" + $("fltLinha").value.trim() + "”");
   if ($("fltSegmento").value.trim()) partes.push("segmento “" + $("fltSegmento").value.trim() + "”");
+  if ($("fltFornecedor").value.trim())
+    partes.push("fornecedor “" + $("fltFornecedor").value.trim() + "”");
   if ($("fltLoja").value) partes.push("loja " + $("fltLoja").value);
   return partes;
 }
@@ -1565,6 +1577,7 @@ const CAMPOS_ITEM = [
   ["descricao_categoria", "Descrição da categoria"],
   ["linha", "Linha"],
   ["segmento", "Segmento"],
+  ["fornecedor", "Fornecedor"],
   ["loja", "Loja (origem)"],
   ["aplicacao", "Aplicação"]
 ];
@@ -4036,11 +4049,11 @@ $("btnBuscar").addEventListener("click", buscar);
       if (e.key === "Enter") buscarCombinado();
     }));
 $("inpBusca").addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); });
-["fltGrupo", "fltLinha", "fltSegmento"].forEach((id) =>
+["fltGrupo", "fltLinha", "fltSegmento", "fltFornecedor"].forEach((id) =>
   $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") buscar(); }));
 $("btnLimparFiltros").addEventListener("click", () => {
   $("fltGrupo").value = ""; $("fltLinha").value = "";
-  $("fltSegmento").value = ""; $("fltLoja").value = "";
+  $("fltSegmento").value = ""; $("fltFornecedor").value = ""; $("fltLoja").value = "";
   $("fltGrupo").focus();
 });
 $("tabs").addEventListener("click", (e) => {
