@@ -762,7 +762,7 @@
       </select>
       <span class="user-chip" id="userChip"></span>
       <button class="btn-ghost" id="btnLinkCompradores" type="button"
-        title="Copiar link dos compradores" aria-label="Copiar link dos compradores"
+        title="Abrir acompanhamento dos compradores" aria-label="Abrir acompanhamento dos compradores"
         style="padding:9px 11px"><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
       <button class="btn-ghost" id="btnSair" type="button">Sair</button>
     </div>
@@ -5151,14 +5151,9 @@ $("selQtdGrupo").addEventListener("change", () => {
   $(id).addEventListener("change", renderizarCadastros);
 });
 $("btnNovoCadastro").addEventListener("click", novoCadastro);
-$("btnLinkCompradores").addEventListener("click", async () => {
-  const link = "https://tonyvarley.github.io/correcoes-itens-loja/acompanhamento.html";
-  try {
-    await navigator.clipboard.writeText(link);
-    alert("Link dos compradores copiado:\n" + link);
-  } catch (e) {
-    prompt("Link dos compradores:", link);
-  }
+$("btnLinkCompradores").addEventListener("click", () => {
+  const link = location.origin + location.pathname.replace(/index\.html$/, "") + "acompanhamento.html";
+  window.open(link, "_blank");
 });
 $("btnExportarCadastros").addEventListener("click", async () => {
   if (!cadastros.length) await carregarCadastros();
