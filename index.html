@@ -2657,6 +2657,8 @@ function renderizarCadastroDetalhe() {
       <div class="correcao-linha">
         <button class="btn-salvar" id="btnSalvarCadastro" type="button">
           ${c.id ? "Salvar alterações" : "Criar cadastro"}</button>
+        ${c.id && nomeUnificado(c.status) === "PENDENTE" ?
+          '<button class="btn-secundario" id="btnAndamentoCadastro" type="button">▶ Em andamento — estou fazendo</button>' : ""}
         ${c.id && nomeUnificado(c.status) !== "CONCLUIDO" ?
           '<button class="btn-secundario" id="btnConcluirCadastro" type="button"><svg class=&quot;icone-svg&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;><circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;8.5&quot;/><path d=&quot;M8.5 12.5l2.5 2.5 4.5-5&quot;/></svg> Marcar como concluído hoje</button>' : ""}
         ${c.id ? '<button class="btn-perigo" id="btnExcluirCadastro" type="button">Excluir cadastro</button>' : ""}
@@ -2754,6 +2756,10 @@ function renderizarCadastroDetalhe() {
     renderizarCadastroDetalhe();
     renderizarCadastros();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("btnAndamentoCadastro")?.addEventListener("click", () => {
+    $("cad-edit-status").value = "Em andamento";
+    salvarCadastro();
   });
   $("btnConcluirCadastro")?.addEventListener("click", () => {
     $("cad-edit-status").value = "CONCLUÍDO";
