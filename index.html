@@ -1503,7 +1503,7 @@ async function buscar() {
       encontrados = await consultarItens(filtros);
     } else if (tipoBusca === "descricao" ||
                (tipoBusca === "auto" && /[A-Za-zÀ-ÿ]{2,}/.test(termo) &&
-                !/\d{4,}/.test(termo))) {
+                !/\d/.test(termo))) {
       const palavras = limparTermoFiltro(termo).split(/\s+/).filter(Boolean);
       encontrados = await consultarItens([
         ...palavras.map((pal) =>
