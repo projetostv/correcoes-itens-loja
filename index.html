@@ -2207,8 +2207,30 @@ async function lerPlanilhaImportacao(arquivo) {
   if (typeof XLSX === "undefined")
     throw new Error("Não consegui carregar o leitor de planilha. Confira a internet e tente de novo.");
   const wb = XLSX.read(await arquivo.arrayBuffer(), { type: "array" });
-  const aba = wb.Sheets[wb.SheetNames[0]];
-  return XLSX.utils.sheet_to_json(aba, { header: 1, defval: "", raw: false });
+  // lê TODAS as abas: planilha separada por grupo entra de uma vez,
+  // com o grupo tirado do nome da aba (ex.: "EMBREAGEM 144" -> grupo 144)
+  let matriz = null;
+  for (const nomeAba of wb.SheetNames) {
+    const linhas = XLSX.utils.sheet_to_json(wb.Sheets[nomeAba],
+      { header: 1, defval: "", raw: false });
+    const grupoAba = (nomeAba.match(/(\d{3})\s*$/) || [])[1] || "";
+    if (!matriz) {
+      matriz = linhas.map((l) => [...l, ""]);
+      const cab = matriz.findIndex((l) =>
+        l.some((v) => /^(n\/n|codigo|código)$/i.test(String(v).trim())));
+      if (cab >= 0) matriz[cab][matriz[cab].length - 1] = "GRUPO";
+      for (let i = (cab >= 0 ? cab + 1 : 0); i < matriz.length; i++)
+        if (matriz[i].some((v) => String(v).trim() !== ""))
+          matriz[i][matriz[i].length - 1] = grupoAba;
+    } else {
+      for (const l of linhas) {
+        if (!l.some((v) => String(v).trim() !== "")) continue;
+        if (l.some((v) => /^(n\/n|codigo|código)$/i.test(String(v).trim()))) continue;
+        matriz.push([...l, grupoAba]);
+      }
+    }
+  }
+  return matriz || [];
 }
 
 async function conferirImportacao() {
