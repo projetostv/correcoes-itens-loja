@@ -1518,7 +1518,7 @@ async function buscar() {
       }
       const tipos = tipoBusca === "auto" ? ORDEM_AUTO : [tipoBusca];
       encontrados = await consultarItens([`or(${montarFiltro(tipos, termoNorm, false)})`, ...filtros]);
-      if (!encontrados.length && $("chkParcial").checked && termoNorm.length >= 4) {
+      if (!encontrados.length && $("chkParcial").checked && termoNorm.length >= 1) {
         encontrados = await consultarItens([`or(${montarFiltro(tipos, termoNorm, true)})`, ...filtros]);
         parcialUsado = encontrados.length > 0;
       }
