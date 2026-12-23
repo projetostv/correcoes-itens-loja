@@ -2787,39 +2787,31 @@ function renderizarCadastroDetalhe() {
     salvarCadastro();
   });
   $("btnExcluirCadastro")?.addEventListener("click", excluirCadastro);
-  $("btnEmailComprador")?.addEventListener("click", async () => {
+  $("btnEmailComprador")?.addEventListener("click", () => {
     const c = cadastroAberto || {};
     const salvo = localStorage.getItem("emailComprador_" + nomeUnificado(c.solicitante)) || "";
     const email = prompt("E-mail do comprador " + (c.solicitante || "") + ":", salvo);
     if (!email) return;
-    if (!confirm("Enviar pelo site o aviso de cadastro concluído para " + email.trim() + "?")) return;
     localStorage.setItem("emailComprador_" + nomeUnificado(c.solicitante), email.trim());
     const link = location.origin + location.pathname.replace(/index\.html$/, "") + "acompanhamento.html";
     const assunto = "Cadastro concluído — " + (c.fornecedor || "") + " (" + (c.quantidade || 0) + " itens)";
-    const texto = "Olá" + (c.solicitante ? " " + c.solicitante : "") + ",\n\n" +
+    const corpo = [
+      "Olá" + (c.solicitante ? " " + c.solicitante : "") + ",",
+      "",
       "O cadastro do fornecedor " + (c.fornecedor || "") + " foi concluído" +
-      (c.quantidade ? " (" + c.quantidade + " itens)" : "") + ".\n\n" +
-      "Você pode acompanhar e baixar a ficha cadastrada pelo link:\n" + link + "\n\n" +
-      "Na lista, procure o fornecedor " + (c.fornecedor || "") + " e clique em Baixar na coluna FICHA CADASTRADA.\n\n" +
-      "Equipe de Cadastro — Bezerra Oliveira";
-    const btn = $("btnEmailComprador"); btn.disabled = true; btn.textContent = "Enviando...";
-    try {
-      const resp = await fetch(SUPABASE_URL + "/functions/v1/enviar-email", {
-        method: "POST",
-        headers: { "apikey": chavePublica(),
-          "Authorization": "Bearer " + (sessao?.access_token || ""),
-          "Content-Type": "application/json" },
-        body: JSON.stringify({ para: email.trim(), assunto, texto })
-      });
-      const dados = await resp.json().catch(() => null);
-      if (!resp.ok || dados?.erro) throw new Error(dados?.erro || ("Erro " + resp.status));
-      alert("E-mail enviado para " + email.trim() + " ✓");
-    } catch (e) {
-      alert("Não consegui enviar: " + e.message +
-        "\nConfira se a função enviar-email foi publicada e o secret RESEND_API_KEY salvo no Supabase.");
-    } finally {
-      btn.disabled = false; btn.textContent = "✉ Avisar comprador por e-mail";
-    }
+        (c.quantidade ? " (" + c.quantidade + " itens)" : "") + ".",
+      "",
+      "Você pode acompanhar e baixar a ficha cadastrada pelo link:",
+      link,
+      "",
+      "Na lista, procure o fornecedor " + (c.fornecedor || "") +
+        " e clique em Baixar na coluna FICHA CADASTRADA.",
+      "",
+      "Equipe de Cadastro — Bezerra Oliveira"
+    ].join("\n");
+    const textoCompleto = "Para: " + email.trim() + "\nAssunto: " + assunto + "\n\n" + corpo;
+    navigator.clipboard?.writeText(textoCompleto).catch(() => {});
+    prompt("Texto copiado! Cole no seu e-mail (Ctrl+V). Se não copiou, copie daqui:", textoCompleto);
   });
   $("btnPreviaFicha")?.addEventListener("click", conferirFicha);
   $("btnSalvarArquivo")?.addEventListener("click", salvarArquivoCadastro);
