@@ -3009,12 +3009,21 @@ async function conferirFicha() {
 }
 
 function completarCodigos(reg) {
-  const base = reg.n_fabrica || reg.codigo_nfe || reg.rnd || "";
-  if (base) {
-    if (!reg.n_fabrica) reg.n_fabrica = base;
-    if (!reg.codigo_nfe) reg.codigo_nfe = base;
-    if (!reg.rnd) reg.rnd = base;
+  // Receita fixa da ficha (22/12): RND so iguala ao NFE se um vier vazio;
+  // so codigo de fabrica -> preenche os tres, REFFAB limpo, RND/NFE como veio.
+  if (reg.n_fabrica && !reg.rnd && !reg.codigo_nfe) {
+    reg.rnd = reg.n_fabrica;
+    reg.codigo_nfe = reg.n_fabrica;
+    reg.n_fabrica = String(reg.n_fabrica).replace(/[^A-Za-z0-9]/g, "");
+  } else {
+    if (!reg.rnd && reg.codigo_nfe) reg.rnd = reg.codigo_nfe;
+    if (!reg.codigo_nfe && reg.rnd) reg.codigo_nfe = reg.rnd;
   }
+  if (reg.ncm) reg.ncm = String(reg.ncm).replace(/\D/g, "");
+  if (reg.descricao_produto)
+    reg.descricao_produto = String(reg.descricao_produto).normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+  if (!reg.embal) reg.embal = "1";
   return reg;
 }
 
@@ -3186,6 +3195,24 @@ function renderizarPreviaFicha() {
 }
 
 
+async function lerPlanilhaParaIA(arquivo) {
+  if (/\.csv$/i.test(arquivo.name)) return lerCsv(await arquivo.text())
+    .map((l) => l.join("\t")).join("\n");
+  const wb = XLSX.read(await arquivo.arrayBuffer(), { type: "array" });
+  const partes = [];
+  for (const nomeAba of wb.SheetNames) {
+    const aba = wb.Sheets[nomeAba];
+    const linhas = XLSX.utils.sheet_to_json(aba, { header: 1, defval: "", raw: false });
+    const ocultas = aba["!rows"] || [];
+    partes.push("=== ABA/TABELA: " + nomeAba + " ===");
+    linhas.forEach((linha, i) => {
+      if (ocultas[i]?.hidden) return; // so linhas visiveis
+      if (linha.some((c) => String(c ?? "").trim() !== ""))
+        partes.push(linha.map((c) => String(c ?? "")).join("\t"));
+    });
+  }
+  return partes.join("\n").slice(0, 60000);
+}
 async function organizarFichaIA() {
   const arquivo = $("inpFicha").files[0];
   previaFicha = null;
@@ -3213,9 +3240,7 @@ async function organizarFichaIA() {
       }))
     };
     if (/\.(xlsx|xls|csv)$/i.test(arquivo.name)) {
-      const matriz = await lerPlanilhaImportacao(arquivo);
-      corpo.texto = matriz.slice(0, 400)
-        .map((linha) => linha.map((c) => String(c ?? "")).join("\t")).join("\n");
+      corpo.texto = await lerPlanilhaParaIA(arquivo);
     } else {
       const buf = new Uint8Array(await arquivo.arrayBuffer());
       let bin = "";
@@ -3241,10 +3266,16 @@ async function organizarFichaIA() {
       .map((i) => {
         const reg = {};
         for (const campo of ["codigo", "descricao_produto", "n_fabrica", "rnd",
-                             "codigo_nfe", "codigo_barras", "ncm", "aplicacao",
+                             "codigo_nfe", "codigo_barras", "ncm", "origem", "embal",
+                             "monta", "aplicacao1", "mont", "aplicacao2", "montad",
+                             "aplicacao3", "aplicacao4", "aplicacao5", "aplicacao6",
+                             "simi", "simi2", "simi3", "simi4", "tabela",
                              "categoria", "descricao_categoria", "linha", "segmento"])
           if (i[campo] !== null && i[campo] !== undefined && String(i[campo]).trim())
             reg[campo] = String(i[campo]).trim();
+        reg.aplicacao = [reg.monta, reg.aplicacao1, reg.mont, reg.aplicacao2,
+          reg.montad, reg.aplicacao3, reg.aplicacao4, reg.aplicacao5, reg.aplicacao6]
+          .filter(Boolean).join(" ");
         return reg;
       })
       .filter((i) => i.codigo || i.n_fabrica);
@@ -3260,24 +3291,34 @@ async function organizarFichaIA() {
   }
 }
 
+const CABECALHO_MODELO_BO = ["N/N","DESCRIÇÃO","REFFAB","RND","Nfe","C-BARRA","NCM","ORIGEM",
+  "EMBAL","UND MED","MONTA","APLICAÇAO 1","MONT","APLICAÇAO 2","MONTAD","APLICAÇAO3",
+  "APLICAÇÃO 4","APLICAÇÃO 5","APLICAÇÃO 6","SIMI","SIMI2","SIMI3","SIMI4","FOTO"];
+function baixarModeloBO(itens, nomeArquivo) {
+  const livro = XLSX.utils.book_new();
+  const tabelas = [...new Set(itens.map((i) => i.tabela || "Planilha2"))];
+  for (const tabela of tabelas) {
+    const linhas = [[], CABECALHO_MODELO_BO];
+    for (const reg of itens.filter((i) => (i.tabela || "Planilha2") === tabela)) {
+      completarCodigos(reg);
+      linhas.push(["", reg.descricao_produto || "", reg.n_fabrica || "", reg.rnd || "",
+        reg.codigo_nfe || "", reg.codigo_barras || "", reg.ncm || "", reg.origem || "",
+        reg.embal || "1", "UND", reg.monta || "", reg.aplicacao1 || reg.aplicacao || "",
+        reg.mont || "", reg.aplicacao2 || "", reg.montad || "", reg.aplicacao3 || "",
+        reg.aplicacao4 || "", reg.aplicacao5 || "", reg.aplicacao6 || "",
+        reg.simi || "", reg.simi2 || "", reg.simi3 || "", reg.simi4 || "", ""]);
+    }
+    XLSX.utils.book_append_sheet(livro, XLSX.utils.aoa_to_sheet(linhas),
+      String(tabela).slice(0, 31) || "Planilha2");
+  }
+  XLSX.writeFile(livro, nomeArquivo);
+}
 function baixarFichaOrganizada() {
   if (!previaFicha) return;
-  const cabecalho = ["N/N","DESCRIÇÃO","REFFAB","RND","Nfe","C-BARRA","NCM","ORIGEM",
-    "EMBAL","UND MED","MONTA","APLICAÇAO 1","MONT","APLICAÇAO 2","MONTAD","APLICAÇAO3",
-    "APLICAÇÃO 4","APLICAÇÃO 5","APLICAÇÃO 6","SIMI","SIMI2","SIMI3","SIMI4","FOTO"];
   const todos = [...previaFicha.novos, ...previaFicha.jaExistem.map((x) => x.reg)];
-  const linhas = [[], cabecalho];
-  for (const reg of todos) {
-    linhas.push(["", reg.descricao_produto || "", reg.n_fabrica || "", reg.rnd || "",
-      reg.codigo_nfe || "", reg.codigo_barras || "", reg.ncm || "", "", "", "UND",
-      "", reg.aplicacao || "", "", "", "", "", "", "", "", "", "", "", "", ""]);
-  }
-  const planilha = XLSX.utils.aoa_to_sheet(linhas);
-  const livro = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(livro, planilha, "Planilha2");
   const nome = "FICHA_" + (cadastroAberto.fornecedor || "ORGANIZADA")
     .replace(/[^A-Z0-9]+/gi, "_") + "_ORGANIZADA.xlsx";
-  XLSX.writeFile(livro, nome);
+  baixarModeloBO(todos, nome);
 }
 
 let itensIA = [], duvidasIA = [];
@@ -3297,9 +3338,7 @@ async function organizarPlanilhaIA() {
       "&limit=30").catch(() => []);
     const corpo = { fornecedor, exemplos_grupo: exemplos };
     if (/\.(xlsx|xls|csv)$/i.test(arquivo.name)) {
-      const matriz = await lerPlanilhaImportacao(arquivo);
-      corpo.texto = matriz.slice(0, 400)
-        .map((linha) => linha.map((c) => String(c ?? "")).join("\t")).join("\n");
+      corpo.texto = await lerPlanilhaParaIA(arquivo);
     } else {
       const buf = new Uint8Array(await arquivo.arrayBuffer());
       let bin = "";
@@ -3321,7 +3360,10 @@ async function organizarPlanilhaIA() {
     itensIA = (dados.itens || []).map((i) => {
       const reg = {};
       for (const campo of ["descricao_produto","n_fabrica","rnd","codigo_nfe",
-                           "codigo_barras","ncm","aplicacao"])
+                           "codigo_barras","ncm","origem","embal","monta","aplicacao1",
+                           "mont","aplicacao2","montad","aplicacao3","aplicacao4",
+                           "aplicacao5","aplicacao6","simi","simi2","simi3","simi4",
+                           "tabela","categoria","descricao_categoria","linha","segmento"])
         reg[campo] = i[campo] == null ? "" : String(i[campo]).trim();
       return completarCodigos(reg);
     }).filter((i) => i.n_fabrica || i.descricao_produto);
@@ -3373,22 +3415,9 @@ function renderizarPlanilhaIA() {
 }
 
 function baixarPlanilhaIA() {
-  const cabecalho = ["N/N","DESCRIÇÃO","REFFAB","RND","Nfe","C-BARRA","NCM","ORIGEM",
-    "EMBAL","UND MED","MONTA","APLICAÇAO 1","MONT","APLICAÇAO 2","MONTAD","APLICAÇAO3",
-    "APLICAÇÃO 4","APLICAÇÃO 5","APLICAÇÃO 6","SIMI","SIMI2","SIMI3","SIMI4","FOTO"];
-  const linhas = [[], cabecalho];
-  for (const reg of itensIA) {
-    completarCodigos(reg);
-    linhas.push(["", reg.descricao_produto || "", reg.n_fabrica || "", reg.rnd || "",
-      reg.codigo_nfe || "", reg.codigo_barras || "", reg.ncm || "", "", "", "UND",
-      "", reg.aplicacao || "", "", "", "", "", "", "", "", "", "", "", "", ""]);
-  }
-  const planilha = XLSX.utils.aoa_to_sheet(linhas);
-  const livro = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(livro, planilha, "Planilha2");
   const nome = "FICHA_" + (nomeUnificado($("iaFornecedor").value) || "ORGANIZADA")
     .replace(/[^A-Z0-9]+/gi, "_") + "_ORGANIZADA.xlsx";
-  XLSX.writeFile(livro, nome);
+  baixarModeloBO(itensIA, nome);
 }
 
 let compradores = [], compradorEditando = null;
