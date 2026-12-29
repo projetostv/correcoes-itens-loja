@@ -4332,10 +4332,10 @@ function notasFiltradas() {
         .localeCompare(String(a.data_emissao || a.criado_em || "")));
 }
 function codigosDaNota(n) {
-  return (n.codigos || "").split(/[\s,;]+/).filter(Boolean);
+  return (n.codigos || "").split(/[\n,;]+/).map((c) => c.trim()).filter(Boolean);
 }
 function qtdCodigosNota(n) {
-  return (n.codigos || "").split(/[\s,;]+/).filter(Boolean).length;
+  return (n.codigos || "").split(/[\n,;]+/).map((c) => c.trim()).filter(Boolean).length;
 }
 function renderizarNotas() {
   const lista = notasFiltradas();
@@ -4406,7 +4406,7 @@ function abrirNota(id) {
     </div>
     <div id="notaMsg"></div><div id="notaResultado"></div>
   </div>`;
-  const codigosIniciais = (n.codigos || "").split(/[\s,;]+/).filter(Boolean);
+  const codigosIniciais = (n.codigos || "").split(/[\n,;]+/).map((c) => c.trim()).filter(Boolean);
   (codigosIniciais.length ? codigosIniciais : ["", "", "", ""]).forEach((c) => adicionarCampoItemNota(c));
   $("btnAddItemNota").addEventListener("click", () => adicionarCampoItemNota(""));
   $("notaMotivo").addEventListener("change", () => {
@@ -4764,8 +4764,8 @@ async function importarPdfNota(arquivo) {
 async function salvarRelacaoFornecedorGrupo() {
   const codigo = $("notaFornCodigo")?.value.trim();
   const nome = $("notaFornecedor")?.value.trim();
-  const grupos = ($("notaGrupo")?.value || "").split(/[,;]+/)
-    .map((g) => g.trim()).filter(Boolean);
+  const grupos = [...new Set(($("notaGrupo")?.value || "").split(/[,;]+/)
+    .map((g) => g.trim().replace(/^(\S+(?: \S+)*) \1$/i, "$1")).filter(Boolean))];
   if (!codigo || !grupos.length) return;
   try {
     if (!fornecedorGrupos.length)
@@ -4825,7 +4825,7 @@ async function salvarNota() {
       " registrada.\n\nOK = juntar os itens novos nela (sem duplicar código)" +
       "\nCancelar = salvar como nota separada mesmo assim");
     if (juntar) {
-      const codigosAntigos = (duplicada.codigos || "").split(/[\s,;]+/).filter(Boolean);
+      const codigosAntigos = (duplicada.codigos || "").split(/[\n,;]+/).map((c) => c.trim()).filter(Boolean);
       const todos = [...new Set([...codigosAntigos, ...codigosNotaAtual()])];
       corpo.codigos = todos.join("\n");
       corpo.vinculos = { ...(duplicada.vinculos || {}), ...vinculosNota };
