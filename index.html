@@ -731,6 +731,63 @@
   @media (max-width:1500px){
     #seletorEmpresa{width:auto;margin-top:0;background:#fff !important;color:#14213d !important}
   }
+
+  /* busca compacta: campos pequenos, botoes ao lado */
+  #abaBusca .filtros{margin-top:10px;padding-top:10px}
+  #abaBusca .filtros-grid{grid-template-columns:repeat(auto-fit,minmax(130px,180px));gap:8px;align-items:end;justify-content:start}
+  #abaBusca .filtros-grid .field{height:34px;padding:6px 10px;font-size:13px}
+  #abaBusca .filtros-grid label{font-size:12px;margin-bottom:3px}
+  #abaBusca #btnBuscarCombinado,#abaBusca #btnLimparFiltros{height:34px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap}
+  @media (max-width:820px){#abaBusca .filtros-grid{grid-template-columns:1fr 1fr}}
+
+  /* busca: pesquisa na tela, filtros em menu lateral direito */
+  @media (min-width:1100px){
+    #abaBusca .busca-card{display:flex;gap:18px;align-items:flex-start}
+    #abaBusca .busca-principal{flex:1;min-width:0}
+    #abaBusca .filtros-lateral{width:270px;flex:none;border-left:1px solid var(--line);padding-left:16px}
+    #abaBusca .filtros-lateral .filtros{border-top:0;margin-top:0;padding-top:0}
+    #abaBusca .filtros-lateral .filtros + .filtros{border-top:1px dashed var(--line);margin-top:14px;padding-top:12px}
+    #abaBusca .filtros-lateral .filtros-grid{grid-template-columns:1fr;gap:7px}
+    #abaBusca .filtros-lateral .filtros-titulo{font-size:13px}
+    #abaBusca #btnBuscarCombinado,#abaBusca #btnLimparFiltros{width:100%}
+  }
+
+  /* resultados como linha */
+  #areaResultados .grid{grid-template-columns:1fr;gap:6px}
+  #areaResultados .item-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 14px;border-radius:12px}
+  #areaResultados .item-card:hover{transform:none}
+  #areaResultados .grupo{margin:0;flex:none}
+  #areaResultados .item-desc{margin:0;font-size:14px;flex:1 1 220px}
+  #areaResultados .kv{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px}
+  #areaResultados .kv dt{display:inline}
+  #areaResultados .kv dd{display:inline;margin-left:4px}
+  #areaResultados .achou-por{margin:0}
+
+  /* linhas retas: colunas fixas alinhadas */
+  #areaResultados .item-card{display:grid;grid-template-columns:190px minmax(180px,1fr) auto auto;align-items:center;gap:14px;flex-wrap:nowrap}
+  #areaResultados .grupo{width:190px;text-align:center}
+  #areaResultados .item-desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #areaResultados .kv{flex-wrap:nowrap;white-space:nowrap}
+  #areaResultados .achou-por{white-space:nowrap}
+  @media (max-width:1300px){
+    #areaResultados .item-card{grid-template-columns:150px minmax(140px,1fr) auto}
+    #areaResultados .grupo{width:150px}
+    #areaResultados .achou-por{display:none}
+  }
+
+  /* linhas nao vazam pra baixo do menu */
+  #areaResultados{min-width:0;overflow:hidden}
+  #areaResultados .item-card{grid-template-columns:160px minmax(120px,1fr) minmax(0,auto);overflow:hidden;max-width:100%}
+  #areaResultados .grupo{width:160px}
+  #areaResultados .kv{min-width:0;overflow:hidden;text-overflow:ellipsis;gap:10px;font-size:12px}
+  #areaResultados .achou-por{display:none}
+
+  /* fontes menores nas linhas */
+  #areaResultados .item-card{padding:7px 12px}
+  #areaResultados .grupo{font-size:11px;padding:3px 8px}
+  #areaResultados .item-desc{font-size:12.5px}
+  #areaResultados .kv{font-size:11.5px}
+  #areaResultados .resumo{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -5248,5 +5305,20 @@ $("btnPreviaImp").addEventListener("click", conferirImportacao);
 restaurarSessao();
 </script>
 <datalist id="listaFornecedoresNE"></datalist>
+
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var card=document.querySelector('#abaBusca .busca-card'); if(!card) return;
+  var aside=document.createElement('div'); aside.className='filtros-lateral';
+  var principal=document.createElement('div'); principal.className='busca-principal';
+  Array.prototype.slice.call(card.childNodes).forEach(function(n){
+    if(n.nodeType===1 && n.classList.contains('filtros')) aside.appendChild(n);
+    else principal.appendChild(n);
+  });
+  card.appendChild(principal); card.appendChild(aside);
+  var res=document.getElementById('areaResultados');
+  if(res) principal.appendChild(res);
+});
+</script>
 </body>
 </html>
