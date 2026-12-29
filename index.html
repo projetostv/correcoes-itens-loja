@@ -4742,8 +4742,8 @@ async function importarPdfNota(arquivo) {
       if ($("notaFornCodigo")) $("notaFornCodigo").value = temCodigo ? forn[1] : "";
       $("notaFornecedor").value = (temCodigo ? forn[2] : forn[1]).trim().toUpperCase();
     }
-    let codigos = [...new Set([...texto.matchAll(/\b([A-Z0-9][A-Z0-9.\-/]*[A-Z0-9]|[A-Z0-9]{3,})\s+\d+,\d{3}\s+\d+,\d{6}\s+\d{4}\b/g)]
-      .map((m) => m[1]).filter((c) => c !== $("notaNumero").value))];
+    let codigos = [...texto.matchAll(/\b([A-Z0-9][A-Z0-9.\-/]*(?: [A-Z0-9][A-Z0-9.\-/]*)?)\s+\d+,\d{3}\s+(?:\d+,\d{6}\s+)?\d{4}\b/g)]
+      .map((m) => m[1]).filter((c) => c !== $("notaNumero").value && !/^(CODIGO|QTDE)$/.test(c));
     if (!codigos.length) codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
       .filter((c) => c !== $("notaNumero").value))];
     if (codigos.length) {
