@@ -4421,13 +4421,15 @@ function abrirNota(id) {
   });
   $("btnSalvarNota").addEventListener("click", salvarNota);
   $("btnResolverNota").addEventListener("click", resolverNota);
-  if (!$("listaGruposNota")) {
-    const dl = document.createElement("datalist");
-    dl.id = "listaGruposNota";
-    dl.innerHTML = (empresaAtual === "NE" ? GRUPOS_NE : GRUPOS)
+  const montarListaGruposNota = () => {
+    let dl = $("listaGruposNota");
+    if (!dl) { dl = document.createElement("datalist"); dl.id = "listaGruposNota"; document.body.appendChild(dl); }
+    const emp = $("notaEmpresa")?.value || empresaAtual;
+    dl.innerHTML = (emp === "NE" ? GRUPOS_NE : GRUPOS)
       .map(([numero, nome]) => `<option value="${esc(numero)}">${esc(nome)}</option>`).join("");
-    document.body.appendChild(dl);
-  }
+  };
+  montarListaGruposNota();
+  $("notaEmpresa")?.addEventListener("change", montarListaGruposNota);
   $("notaGrupo")?.addEventListener("change", () => {
     if ($("notaGrupo").value.trim() && codigosNotaAtual().length) resolverNota();
   });
@@ -4742,8 +4744,8 @@ async function importarPdfNota(arquivo) {
       if ($("notaFornCodigo")) $("notaFornCodigo").value = temCodigo ? forn[1] : "";
       $("notaFornecedor").value = (temCodigo ? forn[2] : forn[1]).trim().toUpperCase();
     }
-    let codigos = [...texto.matchAll(/\b([A-Z0-9][A-Z0-9.\-/]*(?: [A-Z0-9][A-Z0-9.\-/]*)?)\s+\d+,\d{3}\s+(?:\d+,\d{6}\s+)?\d{4}\b/g)]
-      .map((m) => m[1]).filter((c) => c !== $("notaNumero").value && !/^(CODIGO|QTDE)$/.test(c));
+    let codigos = [...texto.matchAll(/\b([A-Z0-9]*\d[A-Z0-9.\-/]*(?: [A-Z0-9][A-Z0-9.\-/]*)?)\s+\d+,\d{3}\s+(?:\d+,\d{6}\s+)?\d{4}\b/g)]
+      .map((m) => m[1]).filter((c) => c !== $("notaNumero").value && !/^(CODIGO|QTDE|CFOP|ICMS|CST|IPI)\b/.test(c));
     if (!codigos.length) codigos = [...new Set((texto.match(/\b\d{10,}\b/g) || [])
       .filter((c) => c !== $("notaNumero").value))];
     if (codigos.length) {
