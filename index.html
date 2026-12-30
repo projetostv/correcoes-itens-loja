@@ -1025,6 +1025,7 @@
                    placeholder="Ex.: 001, 16, 600 ou nome do grupo..." autocomplete="off">
           </div>
           <button class="btn-buscar" id="btnListarGrupo" type="button">Listar itens</button>
+          <button class="btn-secundario" id="btnExportarGrupo" type="button">Exportar relatório</button>
         </div>
         <div class="filtros">
           <p class="filtros-titulo">Filtrar dentro do grupo <span>— opcional, por descrição ou qualquer código</span></p>
@@ -1039,6 +1040,20 @@
             <option value="200">200 por página</option>
             <option value="500">500 por página</option>
           </select>
+        </div>
+
+        <div class="grupo-opcoes" style="flex-wrap:wrap;gap:8px">
+          <label>Alterar em massa:</label>
+          <select id="selCampoMassa">
+            <option value="fornecedor">Fornecedor (NE)</option>
+            <option value="segmento">Segmento</option>
+            <option value="linha">Linha</option>
+            <option value="loja">Loja</option>
+            <option value="categoria">Grupo / categoria</option>
+            <option value="descricao_categoria">Descrição do grupo</option>
+          </select>
+          <input class="field" id="inpValorMassa" type="text" placeholder="Novo valor para todos os itens listados" style="max-width:320px;height:36px">
+          <button class="btn-secundario" id="btnAplicarMassa" type="button">Aplicar a todos os listados</button>
         </div>
         <details class="todos-grupos" id="todosGrupos">
           <summary><svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Ver todos os grupos</summary>
@@ -5322,6 +5337,46 @@ document.addEventListener('DOMContentLoaded',function(){
   card.appendChild(principal); card.appendChild(aside);
   var res=document.getElementById('areaResultados');
   if(res) principal.appendChild(res);
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var b=document.getElementById('btnExportarGrupo'); if(!b) return;
+  b.addEventListener('click',function(){
+    if(typeof resultados==='undefined'||!resultados.length){alert('Liste um grupo primeiro, depois exporte o relatório.');return;}
+    var cab=['Código','Descrição','Código NFe','Cód. barras','RND','N.Fábrica','NCM','Grupo','Descrição do grupo','Linha','Segmento','Loja','Empresa'];
+    var linhas=[cab].concat(resultados.map(function(i){return [i.codigo||'',i.descricao_produto||'',i.codigo_nfe||'',i.codigo_barras||'',i.rnd||'',i.n_fabrica||'',i.ncm||'',i.categoria||'',i.descricao_categoria||'',i.linha||'',i.segmento||'',i.loja||'',i.empresa||''];}));
+    var nome='relatorio-grupo-'+((typeof grupoAtual!=='undefined'&&grupoAtual.termo)||'itens')+'.csv';
+    if(typeof baixarCsv==='function') baixarCsv(nome,linhas);
+  });
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var b=document.getElementById('btnAplicarMassa'); if(!b) return;
+  b.addEventListener('click',async function(){
+    if(typeof resultados==='undefined'||!resultados.length){alert('Liste um grupo primeiro.');return;}
+    var campo=document.getElementById('selCampoMassa').value;
+    var valor=document.getElementById('inpValorMassa').value.trim();
+    if(!valor){alert('Digite o novo valor.');return;}
+    var rotulo=document.getElementById('selCampoMassa').selectedOptions[0].textContent;
+    if(!confirm('Alterar '+rotulo+' de '+resultados.length+' item(ns) listados para:\n\n'+valor+'\n\nIsso vale para todos os itens na tela e fica registrado no histórico de cada um.'))return;
+    b.disabled=true; var texto=b.textContent;
+    try{
+      for(var i=0;i<resultados.length;i+=100){
+        var parte=resultados.slice(i,i+100);
+        b.textContent='Alterando '+(i+parte.length)+' de '+resultados.length+'...';
+        await api('/rest/v1/correcoes_itens',{method:'POST',headers:{'Prefer':'return=minimal'},
+          body:JSON.stringify(parte.map(function(it){return{linha_planilha:it.linha_planilha,campo:campo,valor_antes:it[campo]||null,valor_depois:valor,observacao:'Alteração em massa no grupo'};}))});
+        var corpo={}; corpo[campo]=valor;
+        await api('/rest/v1/itens_correcoes?linha_planilha=in.('+parte.map(function(it){return it.linha_planilha;}).join(',')+')',
+          {method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(corpo)});
+        parte.forEach(function(it){it[campo]=valor;});
+      }
+      alert('Pronto! '+resultados.length+' item(ns) alterados. Clique em Listar itens para conferir.');
+    }catch(e){alert('Erro na alteração em massa: '+e.message);}
+    b.disabled=false; b.textContent=texto;
+  });
 });
 </script>
 </body>
